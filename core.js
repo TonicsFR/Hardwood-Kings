@@ -62,6 +62,9 @@ const COS=[
  ['hair','h_long','Man Bun',800,'rare',{s:'long',c:'#3a2414'}],
  ['hair','h_flat','Flat Top',900,'rare',{s:'flat',c:'#141414'}],
  ['hair','h_plat','Platinum Buzz',1800,'epic',{s:'buzz',c:'#f3f0e0'}],
+ ['hair','h_fluffy','Fluffy Curls',900,'rare',{s:'fluffy',c:'#7a4a26'}],
+ ['hair','h_fluffyb','Blonde Fluffy Curls',1600,'epic',{s:'fluffy',c:'#d9ae5a'}],
+ ['hair','h_fluffyk','Black Fluffy Curls',900,'rare',{s:'fluffy',c:'#1b1714'}],
  ['hair','h_blue','Blue Fro',2200,'epic',{s:'afro',c:'#2f6bff'}],
  ['hair','h_fire','Fire Hawk',3000,'epic',{s:'mohawk',c:'#ff5a1f'}],
  ['acc','a_none','None',0,'common',{}],
@@ -97,7 +100,7 @@ const COS=[
  ['title','ti_bucket','Bucket Getter',1000,'rare',{}],
  ['title','ti_lock','Lockdown',1000,'rare',{}],
  ['title','ti_splash','Splash Artist',1500,'rare',{}],
- ['title','ti_ankle','Ankle Collector',-1,'epic',{},['ankles',25]],
+ ['title','ti_ankle','Ankle Collector',-1,'epic',{},['ankles',10]],
  ['title','ti_gold','Gold Grinder',-1,'rare',{},['rp',450]],
  ['title','ti_dia','Diamond Hands',-1,'epic',{},['rp',1000]],
  ['title','ti_legend','Living Legend',-1,'legendary',{},['rp',1750]],
@@ -197,35 +200,39 @@ const CI={};COS.forEach(c=>CI[c[1]]={cat:c[0],id:c[1],name:c[2],price:c[3],rar:c
 const reqTxt=r=>r[0]==='pass'?`${SETS[r[1]].n} season pass, tier ${r[2]}`:r[0]==='lvl'?`Reach level ${r[1]}`:r[0]==='mile'?`Finish the ${MILE.find(m=>m[0]===r[1])[1]} milestone`:r[0]==='story'?`Finish story chapter ${r[1]}`:r[0]==='rp'?`Reach ${r[1]} RP in ranked`:`Break ${r[1]} ankles`;
 const reqMet=r=>r[0]==='pass'||r[0]==='mile'?false:r[0]==='lvl'?S.lvl>=r[1]:r[0]==='story'?S.story.done>=r[1]:r[0]==='rp'?Math.max(S.rk[1].best,S.rk[2].best,S.oldBest||0)>=r[1]:S.st.ankles>=r[1];
 
+// Coach Elvanus: 5'3", furious, usually right
+const COACH_E={name:'Coach Elvanus',h:63,num:'',skin:0,angry:1,cos:{jersey:{a:'#b3202a',b:'#ffffff',s:'#1b1e26'},shoes:{c:'#f4f4f4',so:'#cfcfcf'},hair:{s:'balding',c:'#8d8d8d'},face:{k:'stache',c:'#7c7c7c'},neck:{k:'whistle',c:'#ffffff'},sleeve:{c:'#b3202a',both:1},legs:{k:'tights',c:'#1b1e26'}}};
+const CE='Coach Elvanus';
+Object.defineProperty(PRESETS,'kooper',{enumerable:false,value:{w:{handle:10,three:10,speed:9,mid:8,steal:7,perD:7,layup:8,dunk:0,block:0,reb:3},h:69,ws:3,wt:165}});
 const STORY=[
  {t:'Pine Street Pickup',court:'park',to:TO,diff:.15,opp:{name:'Big Marcus',pre:'big',h:82,num:44,skin:4,cos:{jersey:'j_white',hair:'h_bald',shoes:'s_black'}},
   bonus:['threes',2,'Hit 2 threes'],coins:400,
-  intro:[['Coach Ray','Everybody starts somewhere, kid. Pine Street is where legends take their first bruises.'],['Big Marcus','Fresh face on my court? Go ahead, ball\'s yours. Won\'t matter.'],['Coach Ray','He\'s big and slow. Pull him out to the arc and make him guard you out there.']],
-  win:'Marcus shakes your hand. "Alright. You can come back tomorrow."'},
+  intro:[[CE,'You\'re LATE! I don\'t care that I never gave you a time! I\'m Coach Elvanus, and yes, I\'m down here. Look DOWN when I yell at you!'],['Big Marcus','Fresh face on my court? Go ahead, ball\'s yours. Won\'t matter.'],[CE,'He\'s big and he\'s slow! Drag him out to the arc and shoot over him! Why are you still standing here? MOVE!']],
+  win:'You won? Fine. Your footwork made me want to eat my whistle. Same time tomorrow!'},
  {t:'Northside Tryouts',court:'wood',to:TO,diff:.3,opp:{name:'Dre Kingsley',pre:'sharp',h:75,num:3,skin:2,cos:{jersey:'j_blue',hair:'h_short',acc:'a_hbw'}},
   bonus:['steals',2,'Get 2 steals'],coins:500,
-  intro:[['Coach Ray','Northside only has one spot left on the varsity roster. Dre Kingsley thinks it\'s his.'],['Dre Kingsley','I\'ve been starting since freshman year. You\'re a walk-on.'],['Coach Ray','He loves to shoot. Stay in front of him and get a hand up.']],
-  win:'Your name goes on the varsity list, right above Dre\'s.'},
+  intro:[[CE,'One spot left on varsity! ONE! And this Kingsley kid already ordered the jacket! That makes me SICK!'],['Dre Kingsley','I\'ve been starting since freshman year. You\'re a walk-on.'],[CE,'He can shoot! So get a HAND in his FACE! I\'m five foot three and I contest better than you!']],
+  win:'You made varsity! Don\'t smile at me! Smiling is for seniors!'},
  {t:'AAU Summer Circuit',court:'beach',to:TO,diff:.42,opp:{name:'Tower Okafor',pre:'big',h:85,num:21,skin:5,cos:{jersey:'j_teal',hair:'h_flat',sleeve:'sl_both'}},
   bonus:['threes',3,'Hit 3 threes'],coins:600,
-  intro:[['Coach Ray','Boardwalk tournament. Scouts are watching from the railing.'],['Tower Okafor','Bring it in the paint. I collect shots.'],['Coach Ray','Don\'t feed the block party. Make him come out and guard the perimeter.']],
-  win:'A scout scribbles your name onto a napkin.'},
+  intro:[[CE,'There\'s SAND in my shoes, there are SCOUTS on the railing, and I have had four coffees! Do NOT embarrass me!'],['Tower Okafor','Bring it in the paint. I collect shots.'],[CE,'You heard him! So STAY OUT of the paint! Make that skyscraper chase you!']],
+  win:'A scout asked for your name! I spelled it for him! LOUDLY!'},
  {t:'Showcase Night',court:'neon',to:TO,diff:.55,opp:{name:'Leo Vance',pre:'sharp',h:77,num:30,skin:1,cos:{jersey:'j_purple',hair:'h_long',shoes:'s_volt'}},
   bonus:['oppMax',12,'Hold him to 12 or fewer'],coins:700,
-  intro:[['Coach Ray','Leo Vance is the top-ranked shooter in the class. The whole gym came to see him.'],['Leo Vance','Blink and I\'m already up three.'],['Coach Ray','Make him put it on the floor and crowd his jumper.']],
-  win:'The highlight clip has a million views by morning.'},
- {t:'The Combine',court:'wood',to:TO,diff:.66,opp:{name:'Jalen Cross',pre:'lock',h:79,num:9,skin:3,cos:{jersey:'j_black',hair:'h_braids',acc:'a_hbk'}},
+  intro:[[CE,'Everybody came to see Leo Vance! They made him a BANNER! Do you know what they made me? They made me SIT in the BACK!'],['Leo Vance','Blink and I\'m already up three.'],[CE,'Crowd him! Breathe his air! If he gets one open look, you\'re running stairs until you\'re MY age!']],
+  win:'A million views by morning! And I\'m in the background yelling in every single one of them! Good!'},
+ {t:'The Combine',court:'wood',to:TO,diff:.58,opp:{name:'Jalen Cross',pre:'lock',h:79,num:9,skin:3,cos:{jersey:'j_black',hair:'h_braids',acc:'a_hbk'}},
   bonus:['greens',3,'Release 3 greens'],coins:800,
-  intro:[['Coach Ray','Combine week. Every rep is measured.'],['Jalen Cross','I guard the best player in every gym I walk into. Today that\'s supposedly you.'],['Coach Ray','He\'s long and he hounds you. Stepbacks will get you space. Time your releases.']],
-  win:'Your stock just moved up ten spots.'},
- {t:'Rooftop Legend',court:'roof',to:TO,diff:.78,opp:{name:'Ghost',pre:'slash',h:76,num:0,skin:4,cos:{jersey:'j_neon',hair:'h_mohawk',shoes:'s_galaxy',sleeve:'sl_neon'}},
-  bonus:['ankles',2,'Break 2 ankles'],coins:900,
-  intro:[['Coach Ray','There\'s a court on top of the old mill. Nobody has beaten Ghost up there in six years.'],['Ghost','Your handles are cute. Let\'s see them when I\'m on you.'],['Coach Ray','Out-dance the dancer. Chain your moves.']],
-  win:'Ghost tosses you his old headband. "Rooftop\'s yours now."'},
- {t:'Draft Eve',court:'arena',to:TO,diff:.9,opp:{name:'The Kingmaker',pre:'bal',h:80,num:1,skin:2,cos:{jersey:'j_gold',hair:'h_plat',shoes:'s_gold',acc:'a_hbg'}},
-  bonus:['dunks',2,'Throw down 2 dunks'],coins:1500,
-  intro:[['Coach Ray','One last private workout. The Kingmaker decides who goes number one.'],['The Kingmaker','I\'ve shut down every top pick for ten years. Show me why you\'re different.'],['Coach Ray','You\'re ready. You have been since Pine Street.']],
-  win:'Tomorrow they call your name first. Long live the king.'}];
+  intro:[[CE,'They measured my vertical on the way in! We are NOT going to talk about it! EVER!'],['Jalen Cross','I guard the best player in every gym I walk into. Today that\'s supposedly you.'],[CE,'He\'s all arms! Step back, make space, let it go on GREEN! Not yellow! I have seen enough YELLOW for one lifetime!']],
+  win:'Ten spots up the board! I\'m not crying! Somebody is cutting onions in this gym and I will FIND them!'},
+ {t:'Rooftop Legend',court:'roof',to:TO,diff:.8,opp:{name:'Ghost',pre:'slash',h:76,num:0,skin:4,cos:{jersey:'j_neon',hair:'h_mohawk',shoes:'s_galaxy',sleeve:'sl_neon'}},
+  bonus:['ankles',1,'Break his ankles once'],coins:900,
+  intro:[[CE,'Eleven flights of stairs! With THESE legs! Nobody has beaten Ghost up here in six years, and I did not climb all that to watch you LOSE!'],['Ghost','Your handles are cute. Let\'s see them when I\'m on you.'],[CE,'He leans! I saw him lean! Wait until he leans, THEN cross him! And stay away from the EDGE!']],
+  win:'Rooftop\'s yours! Now somebody CARRY ME down those stairs!'},
+ {t:'Draft Eve',court:'arena',to:TO,diff:.97,opp:{name:'King Kooper',pre:'kooper',h:69,num:1,skin:0,cos:{jersey:'j_gold',hair:'h_fluffy',shoes:'s_gold',acc:'a_crown'}},
+  bonus:['threes',4,'Hit 4 threes'],coins:1500,
+  intro:[[CE,'This is it. King Kooper. Five foot nine, number one, hair like a thundercloud, and he wears a CROWN! To a BASKETBALL GAME! And nobody can stop him!'],['King Kooper','Best player alive, and I\'m still the shortest guy in the photo. Bow now or bow later. Your call.'],[CE,'He shoots from anywhere and he never stops moving! Stay LOW, stay CLOSE, jump at EVERYTHING! And kid... I\'m proud of you. TELL ANYONE AND YOU\'RE CUT!']],
+  win:'YOU BEAT THE KING! Tomorrow they call your name first! Now give me that crown! It FITS me!'}];
 
 const DIFFS=[['Rookie',.15],['Pro',.35],['All-Star',.55],['Superstar',.75],['Legend',.93]];
 const TAGA=['Swish','Dime','Glass','Clutch','Ankle','Buckets','Lob','Splash','Handles','Fade','Rim','Hoop','Cash','Brick','Drip','Jumper','Paint','Vert','Euro','Lefty'];
@@ -245,7 +252,10 @@ function fresh(){return{v:3,coins:2500,xp:0,lvl:1,builds:[null,null,null],name:'
  tut:false,tips:{},pend:null,lastMode:{kind:'q',size:1},daily:'',dch:null,
  sfx:true,vol:.8,comm:'text',replays:true,cam2d:true,shake:true,cb:false,dz:.25,tsize:1,keys:{...DEFKEYS},q:'high',fps:false}}
 let S;
-function load(){try{S=JSON.parse(localStorage.getItem(SKEY))}catch(e){S=null}
+const BKEY=SKEY+'_backup';
+function load(){let raw=null;try{raw=localStorage.getItem(SKEY);S=JSON.parse(raw)}catch(e){S=null}
+ // one spare copy per day. If the save is ever damaged, the spare is used instead of starting over
+ try{const ok=o=>o&&o.v>=1&&o.v<=3&&o.st&&o.owned;if(ok(S)){const d=new Date().toDateString();if(localStorage.getItem(BKEY+'_day')!==d){localStorage.setItem(BKEY,raw);localStorage.setItem(BKEY+'_day',d)}}else{const b=JSON.parse(localStorage.getItem(BKEY));if(ok(b))S=b}}catch(e){}
  if(S&&S.v===1){S.builds=[null,null,null];S.active=0;S.v=2}
  if(S&&S.v===2){ // old saves: cosmetics, builds, story and stats carry over. Old RP was won against CPU, so it only counts toward unlocks
   S.oldBest=(S.rk&&S.rk.best)||0;S.rk={1:rec0(),2:rec0()};for(const k of ['dassist','fouls','stealCue','intro'])delete S[k];S.cpu={w:0,l:0,skill:clamp(.15+(S.st&&S.st.w||0)*.03,.15,.7)};S.v=3}
@@ -306,11 +316,13 @@ const SFX={
  buy:()=>{tone(660,.08,'square',.05);tone(990,.15,'square',.05,0,.07)}};
 
 /* ================= RENDER SETUP ================= */
+// drops effects by itself when a device can't keep up, so a slow laptop or phone never drags an online match down
+let autoLow=false;const lowQ=()=>autoLow||S.q==='low';
 const cv=$('#cv'),cx=cv.getContext('2d');
 let W=0,H=0,DPR=1,sc=20,ox=0,oy=0;const K=.6,KZ=.95;
 const INSET={bot:0,top:1};
 let courtC=document.createElement('canvas'),courtKey='';
-function resize(){DPR=S.q==='low'?1:Math.min(window.devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+function resize(){DPR=lowQ()?1:Math.min(window.devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
  const top=(H<520?60:74)*(INSET.top??1),bot=INSET.bot||(H<520?6:14);sc=Math.min(W/56,(H-top-bot)/(43*K+12.8*KZ));ox=(W-50*sc)/2;
  const used=(43*K+12.8*KZ)*sc;oy=top+(H-top-bot-used)/2-4*sc*K+12.8*sc*KZ;courtKey=''}
 const PX=(x,y,z)=>ox+x*sc, PY=(x,y,z)=>oy+y*sc*K-(z||0)*sc*KZ;
@@ -395,6 +407,7 @@ function drawPlayer(c,X,Y,ppf,P){
    if(NK.p){const py=ny+ppf*.3;c.fillStyle=NK.c;if(NK.p==='star'){c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?ppf*.05:ppf*.11;c.lineTo(Math.cos(a)*r,py+Math.sin(a)*r)}c.fill()}else if(NK.p==='crown'){c.fillRect(-ppf*.08,py-ppf*.03,ppf*.16,ppf*.07)}else{c.font=`700 ${Math.max(6,ppf*.18)}px Anton,sans-serif`;c.fillText('HK',0,py)}}
    if(NK.ice){c.fillStyle='#fff';for(let i=0;i<3;i++){const a=(.2+i*.3+TT*.3%1*.0)*Math.PI;if(Math.sin(TT*6+i*2)>.6)c.fillRect(Math.cos(a)*ppf*.26-1,ny+Math.sin(a)*ppf*.26-1,2.5,2.5)}}}
   else if(NK.k==='beads'){c.fillStyle=NK.c;for(let i=0;i<9;i++){const a=(.15+i*.0875)*Math.PI;c.beginPath();c.arc(Math.cos(a)*ppf*.25,ny+Math.sin(a)*ppf*.25,Math.max(1,ppf*.035),0,7);c.fill()}}
+  else if(NK.k==='whistle'){c.strokeStyle='#f4f4f4';c.lineWidth=Math.max(1,ppf*.05);c.beginPath();c.moveTo(-ppf*.22,ny);c.lineTo(0,ny+ppf*.42);c.lineTo(ppf*.22,ny);c.stroke();c.fillStyle='#ffd23f';c.beginPath();c.arc(0,ny+ppf*.5,ppf*.12,0,7);c.fill();c.fillRect(0,ny+ppf*.38,ppf*.2,ppf*.1)}
   else if(NK.k==='towel'){c.fillStyle=NK.c;c.beginPath();c.roundRect(-ppf*.5,ny-ppf*.06,ppf*.22,h*.16,ppf*.05);c.fill()}}
  // arms
  const sl=cos.sleeve,slc=sl&&sl.c?(sl.c==='team'?J.b:sl.c):null;
@@ -423,18 +436,23 @@ function drawPlayer(c,X,Y,ppf,P){
  c.fillStyle=P.skin;c.fillRect(-hr*.35,hy,hr*.7,h*.07);
  const hair=cos.hair||{s:'bald'},hc=hair.c||'#111';
  if(hair.s==='afro'){c.fillStyle=hc;c.beginPath();c.arc(0,hy-hr*.25,hr*1.45,0,7);c.fill()}
+ if(hair.s==='fluffy'){c.fillStyle=hc;for(let i=0;i<15;i++){const a=Math.PI*(.86+i*.0914),R=hr*(1.12+(i%2)*.16);c.beginPath();c.arc(Math.cos(a)*R,hy-hr*.22+Math.sin(a)*R,hr*(.5+(i%3)*.05),0,7);c.fill()}c.beginPath();c.arc(0,hy-hr*.45,hr*1.2,0,7);c.fill()}
  if(hair.s==='long'){c.fillStyle=hc;c.beginPath();c.arc(0,hy-hr*1.15,hr*.5,0,7);c.fill()}
  if(hair.s==='locs'){c.strokeStyle=hc;c.lineWidth=Math.max(1.5,hr*.22);c.lineCap='round';for(const dx of [-1,-.7,-.4,.4,.7,1]){c.beginPath();c.moveTo(dx*hr*.85,hy-hr*.55);c.quadraticCurveTo(dx*hr*1.2,hy+hr*.4,dx*hr*1.05+Math.sin(TT*3+dx*4)*hr*.08,hy+hr*1.5);c.stroke()}}
  if(hair.s==='curls'){c.fillStyle=hc;for(let i=0;i<9;i++){const a=Math.PI*(1.05+i*.1);c.beginPath();c.arc(Math.cos(a)*hr*.95,hy+Math.sin(a)*hr*.95,hr*.32,0,7);c.fill()}}
  c.fillStyle=P.skin;c.beginPath();c.arc(0,hy,hr,0,7);c.fill();c.fillStyle='rgba(255,255,255,.13)';c.beginPath();c.arc(-hr*.3,hy-hr*.25,hr*.55,0,7);c.fill();c.fillStyle='rgba(0,0,0,.12)';c.beginPath();c.arc(hr*.35,hy+hr*.2,hr*.6,0,7);c.fill();
  c.fillStyle=hc;
  if(hair.s==='buzz'||hair.s==='braids'||hair.s==='long'){c.beginPath();c.arc(0,hy,hr*1.02,Math.PI*1.05,Math.PI*1.95);c.fill();c.fillRect(-hr*.98,hy-hr*.35,hr*1.96,hr*.3)}
+ if(hair.s==='fluffy'){for(let i=0;i<7;i++){c.beginPath();c.arc((i-3)*hr*.33,hy-hr*(.78-Math.abs(i-3)*.07)+(i%2)*hr*.1,hr*.31,0,7);c.fill()}c.strokeStyle='rgba(255,255,255,.2)';c.lineWidth=Math.max(.7,hr*.07);for(let i=0;i<11;i++){const a=Math.PI*(1.02+i*.096),R=hr*(1.2+(i%2)*.2);c.beginPath();c.arc(Math.cos(a)*R,hy-hr*.3+Math.sin(a)*R,hr*.24,a,a+3.6);c.stroke()}}
+ if(hair.s==='balding'){for(const sx of [-1,1]){c.beginPath();c.ellipse(sx*hr*.92,hy-hr*.12,hr*.24,hr*.42,0,0,7);c.fill()}}
  if(hair.s==='short'){c.beginPath();c.arc(0,hy-hr*.05,hr*1.1,Math.PI*.95,Math.PI*2.05);c.fill()}
  if(hair.s==='braids'){c.strokeStyle='rgba(255,255,255,.15)';c.lineWidth=1;for(let i=-1;i<=1;i++){c.beginPath();c.moveTo(i*hr*.45,hy-hr);c.lineTo(i*hr*.5,hy-hr*.2);c.stroke()}}
  if(hair.s==='mohawk'){c.beginPath();c.roundRect(-hr*.22,hy-hr*1.75,hr*.44,hr*1.3,hr*.2);c.fill()}
  if(hair.s==='flat'){c.fillRect(-hr*1.02,hy-hr*1.95,hr*2.04,hr*1.45)}
  if(hair.s==='twists'||hair.s==='frosted'){c.beginPath();c.arc(0,hy,hr*1.03,Math.PI*1.02,Math.PI*1.98);c.fill();c.fillStyle=hair.s==='frosted'?(hair.c2||'#f3e7b0'):hc;for(let i=-3;i<=3;i++){c.beginPath();c.arc(i*hr*.28,hy-hr*(1-Math.abs(i)*.06)-hr*.1,hr*(hair.s==='frosted'?.2:.24),0,7);c.fill()}c.fillStyle=hc}
  if(hair.s==='locs'){c.beginPath();c.arc(0,hy,hr*1.05,Math.PI*1.02,Math.PI*1.98);c.fill()}
+ if(P.look&&!P.angry){const ey=hy-hr*.02;c.fillStyle='#fff';for(const sx of [-1,1]){c.beginPath();c.ellipse(sx*hr*.36+hr*.05,ey,hr*.17,hr*.15,0,0,7);c.fill()}c.fillStyle='#1a1a1a';for(const sx of [-1,1]){c.beginPath();c.arc(sx*hr*.36+hr*.1,ey+hr*.02,hr*.085,0,7);c.fill()}c.strokeStyle='rgba(40,20,10,.85)';c.lineCap='round';c.lineWidth=Math.max(1,hr*.09);c.beginPath();c.moveTo(-hr*.54,ey-hr*.25);c.lineTo(-hr*.18,ey-hr*.28);c.moveTo(hr*.22,ey-hr*.34);c.lineTo(hr*.6,ey-hr*.28);c.stroke();c.beginPath();c.moveTo(-hr*.2,hy+hr*.55);c.quadraticCurveTo(hr*.14,hy+hr*.7,hr*.38,hy+hr*.44);c.stroke()}
+ if(P.angry){const ey=hy-hr*.05;c.fillStyle='rgba(225,40,30,.3)';c.beginPath();c.arc(0,hy,hr,0,7);c.fill();c.fillStyle='#fff';for(const sx of [-1,1]){c.beginPath();c.ellipse(sx*hr*.38,ey,hr*.22,hr*.17,0,0,7);c.fill()}c.fillStyle='#111';for(const sx of [-1,1]){c.beginPath();c.arc(sx*hr*.33+face*hr*.05,ey+hr*.02,hr*.09,0,7);c.fill()}c.strokeStyle='#4a4a4a';c.lineCap='round';c.lineWidth=Math.max(1.2,hr*.17);for(const sx of [-1,1]){c.beginPath();c.moveTo(sx*hr*.68,ey-hr*.42);c.lineTo(sx*hr*.14,ey-hr*.14);c.stroke()}const yl=Math.abs(Math.sin(TT*9));c.fillStyle='#4a0d0d';c.beginPath();c.ellipse(0,hy+hr*.62,hr*.26,hr*(.09+yl*.17),0,0,7);c.fill()}
  const ac=cos.acc||{};
  // face items (under eyewear/hats)
  {const FC=cos.face||{},ey=hy-hr*.05;
@@ -481,7 +499,7 @@ function drawPlayer(c,X,Y,ppf,P){
   if(EY.k==='3d'){c.fillStyle='#f2f2f2';c.fillRect(-hr*.95+fo,ey-hr*.22,hr*1.9,hr*.4);c.fillStyle='#ff2a4a';c.fillRect(-ex+fo-hr*.22,ey-hr*.15,hr*.44,hr*.26);c.fillStyle='#33d6ff';c.fillRect(ex+fo-hr*.22,ey-hr*.15,hr*.44,hr*.26)}
   if(EY.k==='laser'){c.fillStyle=EY.c;c.shadowColor=EY.c;c.shadowBlur=10;for(const sx of [-1,1]){c.beginPath();c.arc(sx*ex+fo,ey,hr*.15,0,7);c.fill()}if(Math.sin(TT*4)>.2){c.strokeStyle=EY.c;c.lineWidth=Math.max(1.5,hr*.12);c.globalAlpha=.8;for(const sx of [-1,1]){c.beginPath();c.moveTo(sx*ex+fo,ey);c.lineTo(sx*ex+face*hr*6,ey+hr*2.2);c.stroke()}c.globalAlpha=1}c.shadowBlur=0}}
  if(ac.gog){c.fillStyle='#222';c.fillRect(-hr*1.05,hy-hr*.2,hr*2.1,hr*.3);c.fillStyle='#7fd6ff';c.beginPath();c.arc(-hr*.42,hy-hr*.05,hr*.3,0,7);c.arc(hr*.42,hy-hr*.05,hr*.3,0,7);c.fill()}
- if(ac.crown){c.fillStyle='#ffcc33';c.shadowColor='#ffcc33';c.shadowBlur=8;c.beginPath();const cy=hy-hr*.8;c.moveTo(-hr*.9,cy);c.lineTo(-hr*.9,cy-hr*.9);c.lineTo(-hr*.45,cy-hr*.45);c.lineTo(0,cy-hr*1.1);c.lineTo(hr*.45,cy-hr*.45);c.lineTo(hr*.9,cy-hr*.9);c.lineTo(hr*.9,cy);c.closePath();c.fill();c.shadowBlur=0}
+ if(ac.crown){c.fillStyle='#ffcc33';c.shadowColor='#ffcc33';c.shadowBlur=8;c.beginPath();const cy=hy-hr*(hair.s==='fluffy'?1.55:.8);c.moveTo(-hr*.9,cy);c.lineTo(-hr*.9,cy-hr*.9);c.lineTo(-hr*.45,cy-hr*.45);c.lineTo(0,cy-hr*1.1);c.lineTo(hr*.45,cy-hr*.45);c.lineTo(hr*.9,cy-hr*.9);c.lineTo(hr*.9,cy);c.closePath();c.fill();c.shadowBlur=0}
  c.restore();
 }
 function drawBall(c,X,Y,r,sk){sk=sk||{};const k=sk.k,T=performance.now()/1000;let a=sk.a||'#ffb067',b=sk.b||'#d2570f',sm=sk.s||'rgba(40,15,0,.75)';

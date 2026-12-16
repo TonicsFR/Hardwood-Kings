@@ -24,7 +24,7 @@ const kb=a=>a==='go'&&dev()==='kb'?'<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>
 
 /* ---------- screens ---------- */
 let page='main';
-function go(p){page=p;$$('.mp').forEach(e=>e.classList.toggle('on',e.dataset.page===p));$('#home').scrollTop=0;$('#joinE').textContent='';renderHome()}
+function go(p){const was=page;page=p;if(was==='chat'&&p!=='chat')chClose();if(p==='chat')setTimeout(chOpen,0);if(p==='leader'){lbLoad();if(S.st.g)lbLater(800)}if(p==='ranked'||p==='quick'||p==='friends')Net.up().catch(()=>{});$$('.mp').forEach(e=>e.classList.toggle('on',e.dataset.page===p));$('#home').scrollTop=0;$('#joinE').textContent='';renderHome()}
 function show(s){SCR=s;document.body.dataset.s=s;bodyC.remove('ended');INLOCK=false;layout();gymAuto();if(s==='home')renderHome();if(s==='gym')renderGym();coins()}
 function layout(){let b=0;if(SCR==='lobby')b=innerHeight<520?10:innerWidth<=900?150:92;else if(SCR!=='home'&&!bodyC.contains('touch'))b=innerHeight<520?30:56;
  INSET.bot=b;INSET.top=bodyC.contains('tut')&&SCR==='game'?(innerHeight<520?1.6:2):1;document.documentElement.style.setProperty('--hu',S.tsize);document.documentElement.style.setProperty('--ts',S.tsize);resize()}
@@ -51,7 +51,7 @@ const rkInfo=n=>{const r=S.rk[n],i=tierOf(r.rp),t=TIERS[i],x=TIERS[i+1];return{r
 let rkSize=1;
 function renderHome(){const b=myBuild(),own=curB()||hasBuild();$('#mName').textContent=own?b.name+' #'+b.num:S.name||'Rookie';$('#mArch').textContent=own?`${CI[S.eq.title].name}, ${htxt(b.h)} ${archetype(b.a)}${ready(b)?'':' (unfinished)'}`:'No build yet. Open MyBuilder.';$('#mLvl').textContent='Level '+S.lvl;$('#mXp').style.width=S.xp/xpNeed()*100+'%';$('#nStory').textContent=S.story.done+'/7';
  for(const n of [1,2]){const k=rkInfo(n);setHTML($('#mr'+n),`${crest(k.r.rp)}<div><small>Ranked ${n}v${n}</small><b style="color:${k.t[2]}">${rankName(k.r.rp)}</b><div class="bar"><i style="width:${k.pct}%"></i></div></div><span class="cond">${k.r.rp} RP</span>`);$('#qr'+n).textContent=`Your record: ${S.qk[n].w}–${S.qk[n].l}`}
- setHTML($('#tRk'),[1,2].map(n=>{const k=rkInfo(n);return`<span>${crest(k.r.rp,'sm')} ${n}v${n} ${rankName(k.r.rp)}</span>`}).join(''));renderDaily();progDots();if(page==='ranked')renderRanked();if(page==='pass')renderPass();if(page==='career')renderCareer()}
+ setHTML($('#tRk'),[1,2].map(n=>{const k=rkInfo(n);return`<span>${crest(k.r.rp,'sm')} ${n}v${n} ${rankName(k.r.rp)}</span>`}).join(''));renderDaily();progDots();if(page==='ranked')renderRanked();if(page==='pass')renderPass();if(page==='career')renderCareer();if(page==='leader')renderLeader()}
 function renderRanked(){const k=rkInfo(rkSize),r=k.r,g=r.w+r.l;setHTML($('#rkSeg'),[1,2].map(n=>`<button class="btn ${n===rkSize?'on':''}" data-rs="${n}">${n}v${n}</button>`).join(''));
  setHTML($('#rkE'),crest(r.rp,'big'));$('#rkL').textContent=`Your ${rkSize}v${rkSize} rank`;$('#rkT').textContent=rankName(r.rp);$('#rkT').style.color=k.t[2];$('#rkB').style.width=k.pct+'%';$('#rkN').textContent=r.rp+' RP'+(k.x?`, ${k.x[1]-r.rp} to ${k.x[0]}`:', top rank')+nextRk(r.rp);
  setHTML($('#rkS'),[['Record',`${r.w}–${r.l}`],['Win rate',g?Math.round(r.w/g*100)+'%':'–'],['Win streak',r.streak],['Best',r.best+' RP']].map(([a,b])=>`<div><b>${b}</b>${a}</div>`).join(''));
@@ -75,7 +75,7 @@ $('#drX').addEventListener('click',closeDr);
 
 /* ---------- progression ---------- */
 const xpNeed=()=>500+S.lvl*150;
-const DPOOL=[['win','Win a game',1,300],['owin','Win in Quickplay or Ranked',1,400],['greens','Hit 5 green releases',5,250],['ankles','Break 2 ankles',2,250],['threes','Make 6 threes',6,250],['steals','Get 3 steals',3,250],['blocks','Block 2 shots',2,250],['dunks','Throw down 3 dunks',3,250],['pts','Score 40 points',40,250],['fts','Make 4 free throws',4,200],['reb','Grab 8 rebounds',8,250],['ast','Drop 3 assists in 2v2',3,300]];
+const DPOOL=[['win','Win a game',1,300],['owin','Win in Quickplay or Ranked',1,400],['greens','Hit 5 green releases',5,250],['ankles','Break an ankle',1,250],['threes','Make 6 threes',6,250],['steals','Get 3 steals',3,250],['blocks','Block 2 shots',2,250],['dunks','Throw down 3 dunks',3,250],['pts','Score 40 points',40,250],['fts','Make 4 free throws',4,200],['reb','Grab 8 rebounds',8,250],['ast','Drop 3 assists in 2v2',3,300]];
 function dailyList(){const today=new Date().toDateString();if(!S.dch||S.dch.date!==today||S.dch.v!==3){let h=0;for(const c of today)h=(h*31+c.charCodeAt(0))>>>0;const pool=DPOOL.slice(),list=[];
   for(let i=0;i<3;i++){h=(h*1103515245+12345)>>>0;const d=pool.splice(h%pool.length,1)[0];list.push({id:d[0],txt:d[1],goal:d[2],coins:d[3],prog:0,done:false})}S.dch={v:3,date:today,list};save()}return S.dch.list}
 function dailyProgress(st,win,online){const add={win:win?1:0,owin:win&&online?1:0,greens:st.greens,ankles:st.ank,threes:st.tpm,steals:st.stl,blocks:st.blk,dunks:st.dunks,pts:st.pts,fts:st.ftm,reb:st.reb,ast:st.ast},out=[];
@@ -191,7 +191,10 @@ function renderStory(){$('#stList').innerHTML=STORY.map((c,i)=>{const done=i<S.s
 $('#stList').addEventListener('click',e=>{const b=e.target.closest('[data-ch]');if(b)playStory(+b.dataset.ch)});
 function playStory(i){if(!needBuild())return;if(MM.on){toast('Cancel your search first.');return}if(Net.room){toast('Leave the lobby first.');return}stCh=i;closeDr();showDialog(STORY[i].intro,()=>wipe(()=>launchStory(i)))}
 function showDialog(lines,done){dlgQ=lines.slice();dlgDone=done;INLOCK=true;$('#dialog').classList.add('on');nextLine()}
-function nextLine(){if(!dlgQ.length){$('#dialog').classList.remove('on');INLOCK=false;const f=dlgDone;dlgDone=null;if(f)f();return}const [w,t]=dlgQ.shift();$('#dWho').textContent=w;$('#dTxt').textContent=t}
+function nextLine(){if(!dlgQ.length){$('#dialog').classList.remove('on');INLOCK=false;const f=dlgDone;dlgDone=null;if(f)f();return}const [w,t]=dlgQ.shift();$('#dWho').textContent=w;$('#dTxt').textContent=t;dlgFace(w);if(w===CE)SFX.whistle()}
+// close-up of whoever is talking
+function dlgFace(w){const c=$('#dPic'),o=w===CE?COACH_E:(STORY.find(s=>s.opp.name===w)||{}).opp;c.style.display=o?'':'none';cancelAnimationFrame(dlgFace.r);if(!o)return;const cos=w===CE?{...cosFrom({}),...o.cos}:cosFrom(o.cos),d=2,W2=132;c.width=c.height=W2*d;const x=c.getContext('2d');
+ const draw=()=>{if(!$('#dialog').classList.contains('on'))return;x.setTransform(d,0,0,d,0,0);const g=x.createLinearGradient(0,0,0,W2);g.addColorStop(0,w===CE?'#5a1218':'#2a3040');g.addColorStop(1,'#12151c');x.fillStyle=g;x.fillRect(0,0,W2,W2);const hh=390,sh=w===CE?Math.sin(performance.now()/28)*1.3:0;drawPlayer(x,W2/2+sh,82+.89*hh,hh/(6.5*KZ),{hFt:6.5,cos,skin:SKINS[o.skin],num:o.num,angry:o.angry,look:1,z:0,fx:1,anim:0,spd:0,state:'run',arms:'idle',noShadow:true});dlgFace.r=requestAnimationFrame(draw)};draw()}
 $('#dialog').addEventListener('click',nextLine);
 
 /* ---------- settings: personal preferences only. Rules are the same for everyone. ---------- */
@@ -203,9 +206,12 @@ function renderSettings(){const sg=(k,o)=>`<div class="seg" data-set="${k}">${o.
  <div class="sg"><h3>Graphics</h3>${r('Quality',sg('q',[['high','High'],['low','Low']]))}${r('Follow camera',yn('cam2d'))}${r('Instant replays (offline)',yn('replays'))}${r('Frame counter',yn('fps'))}</div>
  <div class="sg"><h3>Accessibility</h3>${r('Shot meter colour',sg('cb',[[false,'Green'],[true,'Blue']]))}${r('Screen shake',yn('shake'))}${r('Prompts and touch buttons',sg('tsize',[[1,'Normal'],[1.2,'Large']]))}</div>
  <div class="sg"><h3>Official rules</h3><p class="note">Every match is first to 21 with 2s and 3s and a 14-second shot clock. After a steal or a defensive rebound, take the ball back past the arc before you shoot. From the fifth team foul on, reach-ins give a bonus free throw. Nobody can change these, in any mode. Quickplay and Ranked look for players for 10 seconds, then the game fills any open spots itself.</p></div>
+ <div class="sg"><h3>Online</h3>${r('Show me on the leaderboard',`<div class="seg"><button class="btn sm ${S.lbOff?'':'on'}" data-lo="0">On</button><button class="btn sm ${S.lbOff?'on':''}" data-lo="1">Off</button></div>`)}${Object.keys(S.mute||{}).map(k=>r('Muted: '+esc(S.mute[k]),`<button class="btn sm" data-um="${esc(k)}">Unmute</button>`)).join('')}<p class="note">The leaderboard shows your player name, look, level, ranks and stats to everyone, stored on public servers. Your Player ID: <b style="user-select:all;-webkit-user-select:all;overflow-wrap:anywhere">${myId()}</b></p></div>
  <div class="sg"><h3>Save data</h3><p class="note">Your progress, coins and ranks are saved in this browser.</p><button class="btn sm" id="sReset">Reset all progress</button></div>`}
 $('#setP').addEventListener('click',e=>{const t=e.target,g=t.closest('[data-set]'),b=t.closest('button');if(!b)return;
- if(g){S[g.dataset.set]=JSON.parse(b.dataset.v);save();layout();renderSettings();renderHome()}
+ if(b.dataset.lo){S.lbOff=b.dataset.lo==='1';save();lbPublish(true);renderSettings()}
+ else if(b.dataset.um){delete S.mute[b.dataset.um];save();renderSettings()}
+ else if(g){S[g.dataset.set]=JSON.parse(b.dataset.v);save();layout();renderSettings();renderHome()}
  else if(b.dataset.bind){bindWait=b.dataset.bind;b.textContent='Press a key';b.classList.add('wait')}
  else if(b.id==='sKeys'){S.keys={...DEFKEYS};save();renderSettings();renderHome()}
  else if(b.id==='sTut'){if(Net.room||MM.on){toast('Leave the lobby or queue first.');return}closeDr();wipe(startTut)}
@@ -276,13 +282,14 @@ function dummy(k){const d=G.p[1];d.parked=k==='idle';d.noGrab=1e9;if(k==='idle')
   else if(k==='shoot'){G.slow=p.state==='shoot'?.45:1;if(p.state==='shoot'){I.sh=p.meter<.7;TU.t=0}else I.sh=B.owner===p&&TU.t>1.5&&dist(p,q)<12}
   else{I.sh=false;I.mx=Math.sin(TU.t*1.3)*.25}
   if(B.owner!==p&&k!=='guard'&&B.state!=='air'&&!(k==='drib'&&B.owner===q)){TU.back+=dt;if(TU.back>1.5){give(1);TU.t=0}}}}
-function startTut(){bodyC.remove('ended');const b=myBuild();startMatch({mode:'tut',court:(CI[S.eq.court]||CI.c_wood).d.c,seats:[{side:0,build:b,eq:{...S.eq},name:b.name,scheme:'solo'},{side:1,build:starterBuild('lock','Coach Ray'),eq:{jersey:'j_white',shoes:'s_black',hair:'h_buzz'},name:'Coach Ray',ai:true,diff:.3}]});
+function startTut(){bodyC.remove('ended');const b=myBuild();startMatch({mode:'tut',court:(CI[S.eq.court]||CI.c_wood).d.c,seats:[{side:0,build:b,eq:{...S.eq},name:b.name,scheme:'solo'},{side:1,build:starterBuild('lock',CE),eq:{},name:CE,ai:true,diff:.3}]});
+ {const d=G.p[1];d.cos={...d.cos,...COACH_E.cos};d.skin=SKINS[0];d.num='';d.angry=1;d.hFt=COACH_E.h/12}
  TU={i:-1,g:0,t:0,back:0,wait:0};G.tick=tutTick;bodyC.add('tut');bodyC.add('solo1');show('game');tutNext()}
 function tutNext(){TU.i++;TU.g=me0().stats.greens;G.noRet=G.needClear=false;TU.on=0;$('#tutNext').classList.remove('on');if(TU.i>=TUT.length){tutEnd(true);return}const s=TUT[TU.i];if(TU.i&&G.ball.owner!==me0()&&TU.i<6){giveBall(me0());G.mustClear=null}s.in();TU.dev='';tutText()}
 function tutText(){const s=TUT[TU.i];TU.dev=dev();$('#tutN').textContent=`Warm-up, ${TU.i+1} of ${TUT.length}`;$('#tutT').textContent=s.t;$('#tutB').innerHTML=s.b();$('#tut').classList.remove('ok')}
-function tutTick(dt){if(!TU)return;if(TU.wait>0){TU.wait-=dt;if(TU.wait<=0)tutNext();return}if(TU.dev!==dev())tutText();TU.on+=dt;if(TU.on>14)$('#tutNext').classList.add('on');if(TUT[TU.i].ok(me0(),dt)){TU.wait=.9;SFX.go();$('#tut').classList.add('ok');$('#tutT').textContent=pick(['Nice!','Got it!','Clean!',"That's it!"])}}
+function tutTick(dt){if(!TU)return;if(TU.wait>0){TU.wait-=dt;if(TU.wait<=0)tutNext();return}if(TU.dev!==dev())tutText();TU.on+=dt;if(TU.on>14)$('#tutNext').classList.add('on');if(TUT[TU.i].ok(me0(),dt)){TU.wait=.9;SFX.go();$('#tut').classList.add('ok');$('#tutT').textContent=pick(['FINALLY!','YES! AGAIN!','LOOK AT THAT!','NOT TERRIBLE!'])}}
 function tutEnd(done){TU=null;G.tick=null;bodyC.remove('tut');const first=!S.tut;S.tut=true;if(done&&first)S.coins+=500;save();
- if(first&&!hasBuild()){showDialog([['Coach Ray',done?"You've got the basics, and 500 coins for the locker. That was my loaner, though. Time to build your own player.":"Learning on the job, huh? Fine. First, build your own player."],['Coach Ray','Pick a size, then spend all 700 points. Shooting, finishing, handles or defense: what you put in is how you play.']],()=>wipe(()=>{startGym();show('home');go('main');if(!S.builds[0]){S.builds[0]=blankBuild(0);S.builds[0].name=S.name||'Rookie';S.active=0;save()}openDr('player')}))}else goHome()}
+ if(first&&!hasBuild()){showDialog([[CE,done?"That was ALMOST basketball! Here's 500 coins, buy some better shoes! And give me back that player, he's a LOANER! Go build your own!":"Skipping warm-ups?! In MY gym?! Unbelievable! Fine! Go build your own player!"],[CE,"Pick a size, then spend all 700 points! ALL of them! Shooting, finishing, handles, defense! And don't you dare come back with a build that can't guard anybody!"]],()=>wipe(()=>{startGym();show('home');go('main');if(!S.builds[0]){S.builds[0]=blankBuild(0);S.builds[0].name=S.name||'Rookie';S.active=0;save()}openDr('player')}))}else goHome()}
 $('#tutSkip').addEventListener('click',()=>tutEnd(false));$('#tutNext').addEventListener('click',()=>{if(TU&&!(TU.wait>0))tutNext()});
 
 /* ---------- starting matches ---------- */
@@ -411,9 +418,9 @@ function endScreen(res){const g=G,mode=g.mode,online=!!g.net||mode==='q'||mode==
     const old=R.rp;R.rp=Math.max(0,R.rp+d);R.best=Math.max(R.best,R.rp);const t=tierOf(R.rp),T=TIERS[t],N=TIERS[t+1];rew.push([`${R.rp-old>=0?'+':''}${R.rp-old} RP`,won]);const dv=tierOf(old)*3+divOf(old),dn=t*3+divOf(R.rp);rkUp=R.rp>old&&dn>dv;if(t>before)rew.push([`Promoted to ${T[0]}!`,true]);else if(rkUp)rew.push([`Up to ${rankName(R.rp)}`,true]);if(t<before)rew.push([`Down to ${T[0]}`,false]);if(R.streak>1)rew.push([`${R.streak} wins in a row`,true]);
     rank=`<div class="rkrow">${crest(R.rp)}<div><div class="row"><span>${size}v${size}: <span style="color:${T[2]}">${rankName(R.rp)}</span></span><span>${R.rp} RP${N?`, ${N[1]-R.rp} to ${N[0]}`:''}</span></div><div class="bar"><i style="width:${N?(R.rp-T[1])/(N[1]-T[1])*100:100}%"></i></div></div></div>`}}
   if(mode==='story'&&!selfQuit){const ch=g.chapter,C=STORY[ch];if(won){if(S.story.done<=ch){S.story.done=ch+1;c+=C.coins;rew.push([`Chapter clear +${C.coins}`,true])}const [k,n,t]=C.bonus,ok=k==='threes'?s.tpm>=n:k==='steals'?s.stl>=n:k==='oppMax'?g.score[1]<=n:k==='greens'?s.greens>=n:k==='ankles'?s.ank>=n:k==='dunks'?s.dunks>=n:false;
-    if(ok&&!S.story.bonus[ch]){S.story.bonus[ch]=1;c+=300;rew.push(['Bonus +300',true])}else if(!ok)rew.push(['Bonus missed: '+t,false]);after=[['Coach Ray',C.win]]}}
+    if(ok&&!S.story.bonus[ch]){S.story.bonus[ch]=1;c+=300;rew.push(['Bonus +300',true])}else if(!ok)rew.push(['Bonus missed: '+t,false]);after=[[CE,C.win]]}}
   if(pay)dailyProgress(s,won,online).forEach(t=>rew.push([t,true]));S.coins+=c;if(c)rew.unshift([`+${c} coins`,true]);if(xp){S.xp+=xp;rew.push([`+${xp} XP`,true]);while(S.xp>=xpNeed()){S.xp-=xpNeed();S.lvl++;S.coins+=400;const bx=S.lvl%5===0;if(bx)S.boxes++;rew.push([`Level ${S.lvl}! +400 coins${bx?' and a Mystery Box':''}`,true])}}
-  if(pay){const a=passTier();progMatch(s,won,g,xp).forEach(x=>rew.push([x,true]));const b=passTier();if(b>a)rew.push([`Season pass tier ${b}`,true]);prog=`<div>Level ${S.lvl}<div class="bar"><i style="width:${S.xp/xpNeed()*100}%"></i></div></div><div>Season pass tier ${b}<div class="bar"><i style="width:${b>=PTIERS?100:S.pass.xp%PCOST/PCOST*100}%"></i></div></div>`}
+  lbLater(3500);if(pay){const a=passTier();progMatch(s,won,g,xp).forEach(x=>rew.push([x,true]));const b=passTier();if(b>a)rew.push([`Season pass tier ${b}`,true]);prog=`<div>Level ${S.lvl}<div class="bar"><i style="width:${S.xp/xpNeed()*100}%"></i></div></div><div>Season pass tier ${b}<div class="bar"><i style="width:${b>=PTIERS?100:S.pass.xp%PCOST/PCOST*100}%"></i></div></div>`}
   COS.forEach(x=>{if(x[6]&&!S.owned[x[1]]&&reqMet(x[6])){S.owned[x[1]]=1;rew.push(['Unlocked: '+x[2],true])}});save()}
  const gone=g.p.find(p=>p.id===res.pid);if(!why)why=res.why==='quit'?`${gone?gone.name:'A player'} left the match.`:res.why==='lost'?`${gone?gone.name:'A player'} lost connection and did not return.`:res.why==='host'?(res.nc?'The match lost its connection. No result recorded.':'The other side left the match.'):res.why==='self'?'Your connection dropped.':res.why==='selfquit'?'You left the match.':'';
  $('#rMode').textContent=modeName(g);const tt=$('#rTitle');tt.textContent=res.nc?'No contest':mode==='local'||!me?(mode==='local'?teamP(res.winner)[0].tag:'Team '+(res.winner+1))+' wins':won?'Victory':'Defeat';tt.style.color=won||!me||mode==='local'?'var(--acc2)':res.nc?'var(--ink)':'var(--bad)';$('#rScore').textContent=g.score.join(' – ');$('#rWhy').textContent=why;$('#rRank').innerHTML=rank;$('#rRank').classList.toggle('up',rkUp);$('#rProg').innerHTML=prog;
@@ -474,7 +481,9 @@ let lastT=performance.now(),fA=0,fN=0,warned=0;
 function step(dt){if(!G)return;if(G.net==='client'){NG.clientTick(dt);return}if(G.paused)return;if(G.replay)replayTick(dt);else{const n=dt>.02?Math.ceil(dt/.02):1;for(let i=0;i<n;i++)update(dt/n);recordFrame()}if(G.net==='host')NG.hostTick(dt)}
 function frame(t){requestAnimationFrame(frame);const dt=clamp((t-lastT)/1000,0,.05);lastT=t;
  try{step(dt);moveExtras(dt);render(G&&G.paused?0:dt);hud();actions();coach(G&&G.paused?0:dt)}catch(err){if(!warned++)console.error(err)}
+ perfWatch(t);
  fA+=dt;fN++;if(fA>.5){const e=$('#fps');e.style.display=S.fps?'block':'none';e.textContent=Math.round(fN/fA)+' FPS';fA=fN=0}}
+let pfT=0,pfN=0,pfBad=0;function perfWatch(t){if(document.hidden||autoLow||S.q==='low'||SCR!=='game'){pfT=t;pfN=0;return}pfN++;if(t-pfT<1500)return;const f=pfN/(t-pfT)*1000;pfT=t;pfN=0;pfBad=f<42?pfBad+1:0;if(pfBad>=2){autoLow=true;resize()}}
 // browsers freeze drawing in background tabs; a worker keeps the match running if the host switches tabs
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'],{type:'text/javascript'})));w.onmessage=()=>{if(!document.hidden||!G||G.net!=='host')return;const t=performance.now(),dt=Math.min((t-lastT)/1000,.25);if(dt<.02)return;lastT=t;try{step(dt)}catch(e){}}}catch(e){}
 addEventListener('pagehide',()=>{for(const r of [Net.match,Net.room])if(r&&!r.closed){if(r.host&&G&&G.room===r&&!G.ended)hostFinish('quit',r.you);r.close()}});
@@ -491,6 +500,7 @@ if(!S.builds[S.active]){const i=S.builds.findIndex(x=>x);S.active=i<0?0:i}
 setInterval(()=>{const a=S.pass.s,b=S.wk.w;ensureProg();if(a!==S.pass.s||b!==S.wk.w){save();if(SCR==='home')renderHome()}},60000);
 document.body.dataset.s='home';layout();startGym();show('home');requestAnimationFrame(frame);
 if(document.fonts)document.fonts.ready.then(()=>{courtKey=''});
+if(S.st.g)lbLater(6000+Math.random()*9000);
 {const c=new URLSearchParams(location.search).get('lobby');if(c)history.replaceState(null,'',location.pathname);
  if(!S.tut&&!c){$('#welcome').classList.add('on')}
  else if(c){go('friends');$('#joinC').value=c.slice(0,7);joinCode(c)}}

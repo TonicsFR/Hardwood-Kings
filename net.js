@@ -7,7 +7,7 @@
    - A lobby code or a matchmaking slot is a second, well-known peer id ("beacon") that answers
      "who is hosting here?" and hands back the host's main id.
    To use your own PeerServer, set NETCFG.peer to {host:'...',port:443,path:'/',secure:true}. */
-const NETCFG={prefix:'hwkings-v5-',ver:7,slots:5,grace:12,fill:10,peer:window.HK_PEER||{}};
+const NETCFG={prefix:'hwkings-v5-',ver:8,slots:5,grace:12,fill:10,peer:window.HK_PEER||{}};
 const CODECH='ABCDEFGHJKMNPQRSTUVWXYZ23456789',CODELEN=5;
 const rid=n=>{const a=crypto.getRandomValues(new Uint32Array(n));let s='';for(const v of a)s+=CODECH[v%CODECH.length];return s};
 const now=()=>performance.now()/1000,sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -22,13 +22,15 @@ const netMsg=c=>NETMSG[c]||NETMSG.timeout;
 class Link{
  constructor(conn){this.c=conn;this.pid=conn.peer;this.last=now();this.rtt=0;this.dead=false;this.onmsg=null;this.onclose=null;this.q=[];
   conn.on('data',d=>this.rx(d));conn.on('close',()=>this.die());conn.on('error',()=>{});
-  try{this.f=conn.peerConnection.createDataChannel('fast',{negotiated:true,id:77,ordered:false,maxRetransmits:0});this.f.onmessage=e=>{try{this.rx(JSON.parse(e.data))}catch(_){}}}catch(e){this.f=null}
+  try{this.f=conn.peerConnection.createDataChannel('fast',{negotiated:true,id:77,ordered:false,maxRetransmits:0});this.f.binaryType='arraybuffer';this.f.onmessage=e=>{if(typeof e.data!=='string'){this.last=now();if(!this.dead&&this.onbin)this.onbin(e.data);return}try{this.rx(JSON.parse(e.data))}catch(_){}}}catch(e){this.f=null}
   this.iv=setInterval(()=>{if(now()-this.last>6){this.die();return}this.send({t:'pi',n:now()})},1000)}
- rx(d){if(this.dead||!d||typeof d!=='object')return;this.last=now();if(d.t==='pi'){this.send({t:'po',n:d.n});return}if(d.t==='po'){const r=now()-d.n;this.rtt=this.rtt?this.rtt*.7+r*.3:r;return}
+ rx(d){if(this.dead||!d||typeof d!=='object')return;this.last=now();if(d.t==='pi'){this.send({t:'po',n:d.n});return}if(d.t==='b'){if(this.onbin&&Array.isArray(d.d))this.onbin(Uint8Array.from(d.d).buffer);return}if(d.t==='po'){const r=now()-d.n;this.rtt=this.rtt?this.rtt*.7+r*.3:r;return}
   if(this.onmsg)this.onmsg(d,this);else this.q.push(d)}
  listen(f){this.onmsg=f;const q=this.q;this.q=[];q.forEach(d=>f(d,this))}
  send(o){if(this.dead)return;try{this.c.send(o)}catch(e){}}
  fast(o){if(this.dead)return;if(this.f&&this.f.readyState==='open'){if(this.f.bufferedAmount<65536)try{this.f.send(JSON.stringify(o))}catch(e){}}else this.send(o)}
+ // binary frames for positions and inputs. If the link is backed up, skip this one: a newer one is coming anyway
+ bin(b){if(this.dead)return;if(this.f&&this.f.readyState==='open'){if(this.f.bufferedAmount<4096)try{this.f.send(b)}catch(e){}}else this.send({t:'b',d:Array.from(new Uint8Array(b))})}
  die(){if(this.dead)return;this.dead=true;clearInterval(this.iv);try{this.c.close()}catch(e){}if(this.onclose)this.onclose(this)}
  close(){this.onclose=null;this.die()}
 }
@@ -84,9 +86,9 @@ class Room{
  get me(){return this.pub.m.find(m=>m.pid===this.you)}
  sync(quiet){if(!this.host||this.closed)return;this.pub.m=this.members.map(m=>({pid:m.pid,prof:m.prof,team:m.team,ready:m.ready,ok:m.ok,ping:m.link?Math.round(m.link.rtt*1000):0}));for(const f of this.fill)this.pub.m.push({pid:f.pid,prof:f.prof,team:f.team,ready:true,ok:true,ping:0});this.cast({t:'room',pub:this.pub});if(!quiet)FLOW.onRoom(this)}
  cast(o){for(const m of this.members||[])if(m.link)m.link.send(o)}
- castFast(o){for(const m of this.members||[])if(m.link)m.link.fast(o)}
+ castBin(b){for(const m of this.members||[])if(m.link)m.link.bin(b)}
  beat(){const t=now();let ch=false;for(const k in this.resv)if(t>this.resv[k].exp){const r=this.resv[k];delete this.resv[k];if(r.own){this.close();MM.again();return}if(this.pub.state!=='game'&&this.members.filter(m=>m.tok===k).length<r.full){this.members.filter(m=>m.tok===k&&m.link).forEach(m=>this.remove(m,'moved'))}ch=true}
-  if(this.pub.state==='lobby'&&this.pub.kind==='lobby')ch=true;if(ch)this.sync()}
+  if(this.pub.state==='lobby'&&this.pub.kind==='lobby'&&(this.beatN=(this.beatN||0)+1)%5===0)ch=true;else if(this.pub.state==='lobby')for(const m of this.members){const v=m.link?Math.round(m.link.rtt*1000):0;if(Math.abs(v-(m.shown||0))>15){m.shown=v;ch=true}}if(ch)this.sync()}
  seatsTaken(){return this.members.length+Object.values(this.resv).reduce((a,r)=>a+r.n,0)}
  reserve(tok,n){this.resv[tok]={n,full:n,exp:now()+12}}
  accept(l,d){const no=w=>{l.send({t:'no',why:w});setTimeout(()=>l.close(),800)};if(d.v!==NETCFG.ver)return no('version');
@@ -95,9 +97,8 @@ class Room{
   const R=d.tok&&this.resv[d.tok];if(R){if(--R.n<=0)R.n=0;R.got=(R.got||0)+1;if(R.got>=R.full)delete this.resv[d.tok]}
   else if(this.pub.kind==='match')return no('moved');else if(this.pub.state!=='lobby')return no('playing');else if(this.members.length>=this.cap)return no('full');
   const m={pid:l.pid,prof:cleanProf(d.prof),team:-1,ready:false,ok:true,link:null,tok:d.tok};this.members.push(m);this.seat(m);this.hook(m,l);l.send({t:'welcome',pub:this.pub});this.sync();FLOW.onJoin(this,m)}
- hook(m,l){m.link=l;l.onclose=()=>{if(m.link===l)this.lost(m)};l.listen(d=>this.fromMember(m,d))}
+ hook(m,l){m.link=l;l.onbin=b=>NG.input(m,b);l.onclose=()=>{if(m.link===l)this.lost(m)};l.listen(d=>this.fromMember(m,d))}
  fromMember(m,d){switch(d.t){
-   case'in':if(Array.isArray(d.d))NG.input(m,d.d);break;
    case'bye':this.remove(m);break;
    case'ready':if(this.pub.state==='lobby'){m.ready=!!d.v;this.sync()}break;
    case'prof':m.prof=cleanProf(d.prof);if(this.pub.state!=='game')this.sync();break;
@@ -111,9 +112,9 @@ class Room{
  setTeam(pid,t){const m=this.members.find(x=>x.pid===pid);if(!m||m.team===t)return;if(t>=0){const l=this.members.filter(x=>x.team===t);if(l.length>=this.pub.size)l[l.length-1].team=m.team}m.team=t;this.sync()}
  kick(pid){const m=this.members.find(x=>x.pid===pid);if(m&&pid!==this.you)this.remove(m,'kicked')}
  /* client side */
- attach(l){this.link=l;this.lostAt=0;l.onclose=()=>{if(this.link===l&&!this.closed)this.retry()};l.listen(d=>this.fromHost(d))}
+ attach(l){this.link=l;l.onbin=b=>NG.snap(this,b);this.lostAt=0;l.onclose=()=>{if(this.link===l&&!this.closed)this.retry()};l.listen(d=>this.fromHost(d))}
  fromHost(d){switch(d.t){case'room':this.pub=cleanPub(d.pub);FLOW.onRoom(this);break;case'kick':this.end(String(d.why));break;case'closed':this.end('closed');break;
-   case'start':FLOW.onStart(this,d.cfg);break;case'sn':NG.snap(this,d);break;case'ev':NG.events(this,d.e);break;case'end':FLOW.onEnd(this,d.res);break;case'mmgo':MM.follow(this,d);break;case'mmstop':if(Net.match&&Net.match.pub.state!=='game')Net.match.close();break;case'emo':FLOW.onEmote(this,String(d.pid),num(d.k,0,5,0)|0);break}}
+   case'start':FLOW.onStart(this,d.cfg);break;case'ev':NG.events(this,d.e);break;case'end':FLOW.onEnd(this,d.res);break;case'mmgo':MM.follow(this,d);break;case'mmstop':if(Net.match&&Net.match.pub.state!=='game')Net.match.close();break;case'emo':FLOW.onEmote(this,String(d.pid),num(d.k,0,5,0)|0);break}}
  async retry(){this.link=null;this.lostAt=now();FLOW.onDrop(this);let why='lost';
   while(!this.closed&&now()-this.lostAt<NETCFG.grace){try{const l=await Net.connect(this.hostId,5000);if(this.closed){l.close();return}
      const ok=await new Promise(r=>{const to=setTimeout(()=>r('timeout'),4000);l.listen(d=>{if(d.t==='welcome'){clearTimeout(to);this.pub=cleanPub(d.pub);r(true)}else if(d.t==='no'){clearTimeout(to);r(d.why)}});l.send({t:'hello',v:NETCFG.ver,rid:this.rid,prof:myProfile()})});
