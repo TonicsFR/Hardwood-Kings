@@ -194,8 +194,8 @@ const COS=[
  ['Ankle Taker','Glass Eater','Pull-Up Merchant','Lockdown Artist','Mr. Clutch','Bucket Machine','Gym Rat','Night Shift','Paint Patroller','Iso King','Swish Master','Dime Dropper','Rim Wrecker','Silent Assassin','Cold Blooded','Microwave','Hoop Scholar','Street Legend','Bag Holder','Court General'].forEach((n,i)=>add('title','tix'+i,n,cost(i%4===0?'epic':i%2?'rare':'common'),i%4===0?'epic':i%2?'rare':'common',{}));
 })();
 const CI={};COS.forEach(c=>CI[c[1]]={cat:c[0],id:c[1],name:c[2],price:c[3],rar:c[4],d:c[5],req:c[6]});
-const reqTxt=r=>r[0]==='story'?`Finish story chapter ${r[1]}`:r[0]==='rp'?`Reach ${r[1]} RP in ranked`:`Break ${r[1]} ankles`;
-const reqMet=r=>r[0]==='story'?S.story.done>=r[1]:r[0]==='rp'?Math.max(S.rk[1].best,S.rk[2].best,S.oldBest||0)>=r[1]:S.st.ankles>=r[1];
+const reqTxt=r=>r[0]==='pass'?`${SETS[r[1]].n} season pass, tier ${r[2]}`:r[0]==='lvl'?`Reach level ${r[1]}`:r[0]==='mile'?`Finish the ${MILE.find(m=>m[0]===r[1])[1]} milestone`:r[0]==='story'?`Finish story chapter ${r[1]}`:r[0]==='rp'?`Reach ${r[1]} RP in ranked`:`Break ${r[1]} ankles`;
+const reqMet=r=>r[0]==='pass'||r[0]==='mile'?false:r[0]==='lvl'?S.lvl>=r[1]:r[0]==='story'?S.story.done>=r[1]:r[0]==='rp'?Math.max(S.rk[1].best,S.rk[2].best,S.oldBest||0)>=r[1]:S.st.ankles>=r[1];
 
 const STORY=[
  {t:'Pine Street Pickup',court:'park',to:TO,diff:.15,opp:{name:'Big Marcus',pre:'big',h:82,num:44,skin:4,cos:{jersey:'j_white',hair:'h_bald',shoes:'s_black'}},
@@ -234,12 +234,11 @@ const TAGB=['God','King','Lord','Szn','Merchant','Wizard','Demon','Kid','Theory'
 /* ================= SAVE ================= */
 const SKEY='hardwoodkings_v1';
 function blankBuild(i){const a={};ATTRS.forEach(([k])=>a[k]=MINA);return{name:'Player '+(i+1),num:[3,23,8][i]??7,skin:2,h:78,ws:2,wt:200,a}}
-// Ready-to-play builds, so nobody has to spend 700 points before their first game
-const STARTERS=[['bal','All-Around','Does a bit of everything. A good first pick.'],['sharp','Sharpshooter','Biggest green window from deep.'],['slash','Slasher','Fast, strong at the rim, throws down dunks.'],['lock','Lockdown','Steals, contests and long arms.']];
+// preset spreads, used for rivals and for the loaner player in the tutorial
 function starterBuild(pre,name){const b=blankBuild(0);b.name=name||'Rookie';applyPreset(b,pre);return b}
 const DEFKEYS={sh:'KeyJ',mv:'KeyK',ps:'KeyL',sp:'ShiftLeft'};
 const rec0=()=>({rp:0,w:0,l:0,streak:0,best:0});
-function fresh(){return{v:3,coins:2500,xp:0,lvl:1,builds:[starterBuild('bal'),null,null],active:0,
+function fresh(){return{v:3,coins:2500,xp:0,lvl:1,builds:[null,null,null],name:'',first:false,active:0,
  owned:Object.fromEntries(COS.filter(c=>c[3]===0).map(c=>[c[1],1])),
  eq:{jersey:'j_red',shoes:'s_white',hair:'h_short',acc:'a_none',sleeve:'sl_none',trail:'t_none',green:'g_classic',court:'c_wood',title:'ti_rookie'},
  rk:{1:rec0(),2:rec0()},qk:{1:{w:0,l:0},2:{w:0,l:0}},cpu:{w:0,l:0,skill:.16},oldBest:0,story:{done:0,bonus:{}},st:{g:0,w:0,pts:0,greens:0,ankles:0,ast:0},
@@ -252,7 +251,6 @@ function load(){try{S=JSON.parse(localStorage.getItem(SKEY))}catch(e){S=null}
   S.oldBest=(S.rk&&S.rk.best)||0;S.rk={1:rec0(),2:rec0()};for(const k of ['dassist','fouls','stealCue','intro'])delete S[k];S.cpu={w:0,l:0,skill:clamp(.15+(S.st&&S.st.w||0)*.03,.15,.7)};S.v=3}
  if(!S||S.v!==3)S=fresh();
  const f=fresh();for(const k in f)if(S[k]===undefined)S[k]=f[k];
- if(!S.builds.some(x=>x))S.builds[0]=starterBuild('bal');
  S.st.ast=S.st.ast||0}
 function save(){try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}}
 
