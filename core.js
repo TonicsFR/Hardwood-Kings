@@ -208,7 +208,7 @@ const COACH_E={name:'Coach Elvanus',h:63,num:'',skin:0,angry:1,cos:{jersey:{a:'#
 const CE='Coach Elvanus';
 Object.defineProperty(PRESETS,'kooper',{enumerable:false,value:{w:{handle:10,three:10,speed:9,mid:8,steal:7,perD:7,layup:8,dunk:0,block:0,reb:3},h:69,ws:3,wt:165}});
 const STORY=[
- {t:'Pine Street Pickup',court:'park',to:TO,diff:.15,opp:{name:'Big Marcus',pre:'big',h:82,num:44,skin:4,cos:{jersey:'j_white',hair:'h_bald',shoes:'s_black'}},
+ {t:'Pine Street Pickup',court:'park',to:TO,diff:.08,opp:{name:'Big Marcus',soft:14,pre:'big',h:82,num:44,skin:4,cos:{jersey:'j_white',hair:'h_bald',shoes:'s_black'}},
   bonus:['threes',2,'Hit 2 threes'],coins:400,
   intro:[[CE,'You\'re LATE! I don\'t care that I never gave you a time! I\'m Coach Elvanus, and yes, I\'m down here. Look DOWN when I yell at you!'],['Big Marcus','Fresh face on my court? Go ahead, ball\'s yours. Won\'t matter.'],[CE,'He\'s big and he\'s slow! Drag him out to the arc and shoot over him! Why are you still standing here? MOVE!']],
   win:'You won? Fine. Your footwork made me want to eat my whistle. Same time tomorrow!'},
@@ -282,6 +282,8 @@ function applyPreset(b,pre){const P=PRESETS[pre];if(!P){ATTRS.forEach(([k])=>b.a
  const c=caps(b);ATTRS.forEach(([k])=>b.a[k]=MINA);let left=TOTAL-MINA*ATTRS.length;
  while(left>0){let best=null,bs=-1;for(const [k] of ATTRS){if(b.a[k]>=c[k])continue;const s=P.w[k]/(b.a[k]-18);if(s>bs){bs=s;best=k}}if(!best)break;b.a[best]++;left--}}
 function ovr(a){return Math.round(40+59*clamp((sumA(a)-MINA*ATTRS.length)/(TOTAL-MINA*ATTRS.length),0,1))}
+// all-around bonus: no rating under 55 is worth +3 to everything once the match starts
+const allRound=a=>ATTRS.every(([k])=>a[k]>=55),matchA=a=>{const o={...a};if(allRound(a))for(const [k] of ATTRS)o[k]=Math.min(99,o[k]+3);return o};
 const ready=b=>!!b&&sumA(b.a)>=TOTAL;
 const ARCH={S:{S:'Pure Sniper',F:'Three-Level Scorer',P:'Pull-Up Artist',L:'3-and-D Wing',G:'Stretch Big'},
  F:{S:'Inside-Out Scorer',F:'Rim Wrecker',P:'Downhill Driver',L:'Two-Way Slasher',G:'Rim Runner'},

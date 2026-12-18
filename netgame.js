@@ -57,7 +57,7 @@ const NG={acc:0,
   if(wasPh!==G.phase&&G.phase==='check')B.trail.length=0;fxTick(dt)},
  clientInput(dt,me,L){readHuman(me);defAssist(me);const I=me.inp;I.shP=I.sh&&!I.psh;I.shR=!I.sh&&I.psh;const mvP=I.mv&&!I.pmv,psP=I.ps&&!I.pps;I.psh=I.sh;I.pmv=I.mv;I.pps=I.ps;
   if(I.shP){this.cs++;this.sup=false;if(L&&!this.pred&&L.b[6]===me.idx){const ph=PH[L.g[0]],st=ST[L.p[me.idx][5]],ft=ph==='ft'&&G.ft&&G.ft.ready&&G.ft.shooter===me;
-     if(ft||(ph==='live'&&(st==='run'||st==='move')&&G.mustClear!==me.side)){const d=hoopD(me)||.01,sp=Math.hypot(me.vx,me.vy),dot=sp>.1?(me.vx*(HX-me.x)+me.vy*(HY-me.y))/d/sp:0;if(ft||!(d<4.6||(d<9.5&&dot>.55&&sp>9)))this.pred={m:0,age:0,ft,held:true,seen:false}}}}
+     if(ft||(ph==='live'&&(st==='run'||st==='move')&&G.mustClear!==me.side)){const d=hoopD(me)||.01,sp=Math.hypot(me.vx,me.vy),dot=sp>.1?(me.vx*(HX-me.x)+me.vy*(HY-me.y))/d/sp:0;if(ft||!(d<4.6||(d<takeoff(me)&&dot>.55&&sp>9)))this.pred={m:0,age:0,ft,held:true,seen:false}}}}
   if(mvP)this.cm++;if(psP)this.cp++;const pr=this.pred;
   if(pr){pr.age+=dt;if(pr.held){pr.m+=dt/(pr.ft?.6:.55);if(I.shR||!I.sh||pr.m>=1.15){pr.held=false;pr.m=Math.min(pr.m,1.15);this.rel=pr.m;this.rs=this.cs;if(I.sh)this.sup=true}}}
   else if(I.shR){this.rel=me.meter;this.rs=this.cs}
