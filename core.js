@@ -277,13 +277,13 @@ function caps(b){const hN=(b.h-69)/18,w=b.ws,wt=(b.wt-165)/125;
 const sumA=a=>ATTRS.reduce((s,[k])=>s+(a[k]||0),0);
 function fixBuild(b){const c=caps(b);ATTRS.forEach(([k])=>{b.a[k]=clamp(b.a[k]||MINA,MINA,c[k])});
  while(sumA(b.a)>TOTAL){let mk=null;ATTRS.forEach(([k])=>{if(b.a[k]>MINA&&(!mk||b.a[k]>b.a[mk]))mk=k});if(!mk)break;b.a[mk]--}}
-function applyPreset(b,pre){const P=PRESETS[pre];if(!P){ATTRS.forEach(([k])=>b.a[k]=MINA);return}
+function applyPreset(b,pre){const P=typeof pre==='string'?PRESETS[pre]:pre;if(!P){ATTRS.forEach(([k])=>b.a[k]=MINA);return}
  if(b._keepPhys!==true){b.h=P.h;b.ws=P.ws;b.wt=P.wt}
  const c=caps(b);ATTRS.forEach(([k])=>b.a[k]=MINA);let left=TOTAL-MINA*ATTRS.length;
  while(left>0){let best=null,bs=-1;for(const [k] of ATTRS){if(b.a[k]>=c[k])continue;const s=P.w[k]/(b.a[k]-18);if(s>bs){bs=s;best=k}}if(!best)break;b.a[best]++;left--}}
 function ovr(a){return Math.round(40+59*clamp((sumA(a)-MINA*ATTRS.length)/(TOTAL-MINA*ATTRS.length),0,1))}
-// all-around bonus: no rating under 55 is worth +3 to everything once the match starts
-const allRound=a=>ATTRS.every(([k])=>a[k]>=55),matchA=a=>{const o={...a};if(allRound(a))for(const [k] of ATTRS)o[k]=Math.min(99,o[k]+3);return o};
+// all-around bonus: no rating under 55 is worth +7 to everything once the match starts
+const allRound=a=>ATTRS.every(([k])=>a[k]>=55),matchA=a=>{const o={...a};if(allRound(a))for(const [k] of ATTRS)o[k]=Math.min(99,o[k]+7);return o};
 const ready=b=>!!b&&sumA(b.a)>=TOTAL;
 const ARCH={S:{S:'Pure Sniper',F:'Three-Level Scorer',P:'Pull-Up Artist',L:'3-and-D Wing',G:'Stretch Big'},
  F:{S:'Inside-Out Scorer',F:'Rim Wrecker',P:'Downhill Driver',L:'Two-Way Slasher',G:'Rim Runner'},
@@ -295,6 +295,8 @@ function archGroups(a){return Object.entries({S:(a.three+a.mid)/2,F:(a.layup+a.d
 function archetype(a){const g=archGroups(a);if(g[0][1]-g[4][1]<6)return'All-Around Hooper';if(g[0][1]-g[1][1]>14)return ARCH[g[0][0]][g[0][0]];return ARCH[g[0][0]][g[1][0]]}
 const archCol=a=>{const g=archGroups(a);return g[0][1]-g[4][1]<6?'#f6efe4':GRP_COL[g[0][0]]};
 const posOf=h=>h<75?'Point Guard':h<78?'Shooting Guard':h<81?'Small Forward':h<83?'Power Forward':'Center';
+// guard, wing or big: height decides, and a body that sits on the line goes by how it plays
+function roleOf(b){const a=b.a,v=b.h+clamp(((a.block+a.reb)-(a.handle+a.three))*.03,-3,3);return v<77?'g':v<81?'w':'b'}
 const htxt=h=>`${Math.floor(h/12)}'${h%12}"`;
 function badgesOf(a){const o={};BADGES.forEach(([id,,k,t])=>{if(a[k]>=t)o[id]=1});return o}
 

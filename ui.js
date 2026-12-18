@@ -332,7 +332,20 @@ function paintQueue(){const on=MM.on&&!MM.party;bodyC.toggle('q',on&&(SCR==='hom
 setInterval(()=>{paintQueue();fillCheck()},250);setInterval(()=>gymHud(),120);
 // 10 seconds without a full match: fill the open spots. Anyone real who already joined stays in the game.
 const tag=()=>(pick(TAGA)+pick(TAGB)+(Math.random()<.6?(Math.random()*99|0):'')).slice(0,16);
-function fillSeat(kind,size,rp){const pre=pick(Object.keys(PRESETS)),P=PRESETS[pre],b={name:tag(),num:Math.random()*99|0,skin:Math.random()*SKINS.length|0,h:clamp(P.h+Math.round(rnd(-2,2)),69,87),ws:clamp(P.ws+Math.round(rnd(-1,2)),-2,8),wt:P.wt,a:{},_keepPhys:true};applyPreset(b,pre);delete b._keepPhys;
+// the kinds of players you run into at each position
+const ROLE={g:[['sharp',75],['play',74],['play',73],['sharp',76],['slash',76],['lock',76],['bal',76]],w:[['slash',78],['lock',79],['bal',78],['sharp',78],['slash',80]],
+ b:[['big',84],['big',83],[{w:{dunk:9,layup:8,reb:8,block:8,perD:5,three:4,mid:4,speed:5,handle:2,steal:2},ws:4,wt:240},83],[{w:{dunk:9,layup:9,reb:8,block:7,speed:4,handle:3,perD:4,mid:3,steal:2,three:1},ws:3,wt:245},82],[{w:{block:10,reb:10,dunk:8,layup:6,perD:5,mid:4,steal:2,speed:3,handle:1,three:1},ws:6,wt:255},85]]},ROLEH={g:[69,77],w:[77,81],b:[81,87]};
+// h: height of the player this one is matched with, so nobody gives up a foot
+function roleBuild(role,h){let b;for(let i=0;i<12;i++){const [pre,ph]=pick(ROLE[role]),P=typeof pre==='string'?PRESETS[pre]:pre,[lo,hi]=ROLEH[role];b={name:tag(),num:Math.random()*99|0,skin:Math.random()*SKINS.length|0,h:clamp(Math.round((h?(ph+h)/2:ph)+rnd(-1.4,1.4)),lo,hi),ws:clamp(P.ws+Math.round(rnd(-1,2)),-2,8),wt:P.wt,a:{},_keepPhys:true};applyPreset(b,pre);delete b._keepPhys;if(roleOf(b)===role)break}return b}
+// A and B: the two teams as {build, f: the filled spot or undefined}. Every filled spot mirrors somebody across from it
+function mirrorFill(A,B){const T=[A,B].map(t=>({real:t.filter(x=>!x.f).map(x=>({r:roleOf(x.build),h:x.build.h})),open:t.filter(x=>x.f).map(x=>x.f)})),set=(f,r,h)=>{const n=f.prof.name,b=roleBuild(r,h);b.name=n;f.prof.build=b;return b};
+ // real players who already have their match across the court are done
+ const left=[0,1].map(i=>{const o=T[1-i].real.map(x=>x.r);return T[i].real.filter(x=>{const k=o.indexOf(x.r);if(k<0)return true;o.splice(k,1);return false})});
+ for(const i of [0,1])for(const x of left[i]){const f=T[1-i].open.shift();if(f)set(f,x.r,x.h)}
+ // the rest of both teams: the same lineup on each side
+ const n=A.length,have=A.map(x=>roleOf(x.f?x.f.prof.build:x.build)).slice(0,A.length-T[0].open.length);let want=n>2?['g','g','w','w','b']:['g','w','b'];for(const r of have){const k=want.indexOf(r);if(k>=0)want.splice(k,1)}want.sort(()=>Math.random()-.5);
+ while(T[0].open.length||T[1].open.length){const r=want.shift()||pick(['g','w','b']),a=T[0].open.shift(),b=T[1].open.shift(),h=a?set(a,r).h:0;if(b)set(b,r,h)}}
+function fillSeat(kind,size,rp){const b=roleBuild(pick(['g','w','b']));
  const r=Math.max(0,rp+Math.round(rnd(-50,50))),diff=kind==='r'?clamp(.27+tierOf(r)*.09+Math.min(.15,S.rk[size>1?2:1].streak*.025)+rnd(-.04,.04),.2,.93):clamp(S.cpu.skill+rnd(-.03,.05),.12,.92);return{pid:'f'+rid(10),prof:{name:b.name,build:b,eq:randomCos(tierOf(r)),r1:r,r2:r,lvl:1+tierOf(r)*3+(Math.random()*4|0)},diff}}
 function fillCheck(){if(!MM.on||MM.wait<NETCFG.fill||G&&G.net)return;const r=Net.match,kind=MM.kind,size=MM.size;
  if(r&&r.host){if(r.pub.state!=='lobby'||r.closed)return;const busy=Object.values(r.resv).some(x=>x.n>0)&&MM.wait<NETCFG.fill+5;if(busy)return;const rp=Math.round(r.members.reduce((a,m)=>a+(size>1?m.prof.r2:m.prof.r1),0)/r.members.length);r.resv={};if(r.beacon){r.beacon.close();r.beacon=null}
@@ -340,8 +353,8 @@ function fillCheck(){if(!MM.on||MM.wait<NETCFG.fill||G&&G.net)return;const r=Net
  if(r&&MM.wait<NETCFG.fill+8)return;if(MM.party){if(MM.wait>25){MM.stop();toast('Could not reach the matchmaking service. Try again in a moment.')}return}
  // the matchmaking service can't be reached at all: play anyway
  MM.stop();paintQueue();playFill(kind,size)}
-function playFill(kind,size){const rp=size>1?S.rk[2].rp:S.rk[1].rp,f=Array.from({length:size*2-1},()=>fillSeat(kind,size,rp)),st=(x,side)=>({side,build:x.prof.build,eq:x.prof.eq,name:x.prof.name,ai:true,diff:x.diff,cpu:true,rp:x.prof.r1,id:x.pid});if(kind==='r'){S.pend={size};save()}
- wipe(()=>{begin({mode:kind,size,court:'wood',firstOff:Math.random()<.5?0:1,seats:[meSeat(),...f.map((x,i)=>st(x,i<size-1?0:1))]});G.p.forEach((p,i)=>p.rp=G.seats[i].rp||rp);markCpu()})}
+function playFill(kind,size){const rp=size>1?S.rk[2].rp:S.rk[1].rp,f=Array.from({length:size*2-1},()=>fillSeat(kind,size,rp)),st=(x,side)=>({side,build:x.prof.build,eq:x.prof.eq,name:x.prof.name,ai:true,diff:x.diff,cpu:true,rp:x.prof.r1,id:x.pid}),me=meSeat();mirrorFill([{build:me.build},...f.slice(0,size-1).map(x=>({f:x}))],f.slice(size-1).map(x=>({f:x})));if(kind==='r'){S.pend={size};save()}
+ wipe(()=>{begin({mode:kind,size,court:'wood',firstOff:Math.random()<.5?0:1,seats:[me,...f.map((x,i)=>st(x,i<size-1?0:1))]});G.p.forEach((p,i)=>p.rp=G.seats[i].rp||rp);markCpu()})}
 const cancelQ=()=>{MM.stop();paintQueue();renderHome()};
 $('#qX').addEventListener('click',cancelQ);
 
@@ -401,7 +414,7 @@ const FLOW={
  onRoom(r){if(r===Net.room){if(SCR==='lobby')renderLobby();else if(G&&G.mode==='gym')lobbyExtras()}if(r===Net.match){paintQueue();if(r.pub.state==='found')this.found(r)}},
  onJoin(r,m){SFX.go();if(r===Net.room)toast(m.prof.name+' joined');if(r===Net.match&&r.pub.state==='lobby'&&r.members.length===r.cap&&!Object.keys(r.resv).length)this.lock(r)},
  // match is full: lock teams, count down, tip off
- lock(r){makeTeams(r);r.pub.state='found';let n=4;const tick=()=>{if(r.closed||r.pub.state!=='found')return;if(r.members.length+r.fill.length<r.cap){if(MM.on&&MM.wait>=NETCFG.fill){r.fill=[];r.pub.state='lobby';r.sync();fillCheck();return}r.pub.state='lobby';r.sync();return}if(n<=0){hostStart(r);return}r.pub.count=n--;r.sync();setTimeout(tick,1000)};tick()},
+ lock(r){makeTeams(r);if(r.fill.length){const t=[0,1].map(k=>[...r.members.filter(m=>m.team===k).map(m=>({build:m.prof.build})),...r.fill.filter(f=>f.team===k).map(f=>({f}))]);mirrorFill(t[0],t[1])}r.pub.state='found';let n=4;const tick=()=>{if(r.closed||r.pub.state!=='found')return;if(r.members.length+r.fill.length<r.cap){if(MM.on&&MM.wait>=NETCFG.fill){r.fill=[];r.pub.state='lobby';r.sync();fillCheck();return}r.pub.state='lobby';r.sync();return}if(n<=0){hostStart(r);return}r.pub.count=n--;r.sync();setTimeout(tick,1000)};tick()},
  found(r){const P=r.pub,o=$('#found');if(P.count===4||!o.classList.contains('on')){SFX.green();if(dr)closeDr()}$('#fT').textContent='Match found';const c=(m)=>{const rp=P.size>1?m.prof.r2:m.prof.r1,t=TIERS[tierOf(rp)];return`<div class="vp ${m.team?'r':''}"><canvas data-fc="${esc(m.pid)}"></canvas><div style="flex:1"><b>${esc(m.prof.name)}</b><small>Level ${m.prof.lvl}, ${esc(archetype(m.prof.build.a))}${P.mode==='r'?`<br><span style="color:${t[2]}">${rankName(rp)}</span>`:''}</small></div>${P.mode==='r'?crest(rp):''}</div>`};
   if(setHTML($('#fA'),P.m.filter(m=>m.team===0).map(c).join(''))|setHTML($('#fB'),P.m.filter(m=>m.team===1).map(c).join('')))$$('[data-fc]').forEach(v=>{const m=P.m.find(x=>x.pid===v.dataset.fc);if(m)face(v,m.prof)});
   $('#fC').textContent=`Tip-off in ${P.count}`;SFX.tick();if(!P.m.length)return;o.classList.add('on');clearTimeout(foundT);foundT=setTimeout(()=>{if(!(G&&G.net)){o.classList.remove('on');}},2600)},

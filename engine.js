@@ -25,7 +25,7 @@ const quiet=()=>!G||G.mode==='gym'||G.mode==='tut';
 function say(type,n,o,x){if(quiet())return;const L=LINES[type];if(!L)return;
  const t=pick(L).replace(/\{n\}/g,n||'').replace(/\{o\}/g,o||'').replace(/\{k\}/g,x&&x.k||'').replace(/\{s\}/g,x&&x.s||'').replace(/\{to\}/g,G.to);
  emit('sy',t);showSay(t)}
-function showSay(t){if(S.comm==='off')return;const el=$('#booth');$('#boothTxt').textContent=t;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(say.h);say.h=setTimeout(()=>el.classList.remove('on'),3400);
+function showSay(t,late){if(S.comm==='off')return;if(!late&&G&&G.intro>.1){const g=G;setTimeout(()=>{if(G===g)showSay(t,1)},G.intro*1000);return}const el=$('#booth');$('#boothTxt').textContent=t;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(say.h);say.h=setTimeout(()=>el.classList.remove('on'),3400);
  if(S.comm==='voice'&&S.sfx&&window.speechSynthesis){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.1;u.pitch=.95;u.volume=clamp(S.vol*(S.volV??1),0,1);speechSynthesis.speak(u)}catch(e){}}}
 function highlight(type){if(quiet()||G.net||S.replays===false)return;G.hl={type,t:G.time}}
 /* ================= REPLAY ================= */
@@ -110,7 +110,7 @@ function passTo(p,L){const I=p.inp,m=Math.hypot(I.mx,I.my),aim=!p.ai&&m>.3;let b
   if(p.ptg===q)v+=.6;if(v>bv){bv=v;b=q}}return p.ptg=b||L[0]}
 // who guards whom: the pairing with the least ground to cover, with some stickiness so defenders don't flip-flop
 function assignMarks(force){if(G.p.length===2){G.p[0].mk=G.p[1];G.p[1].mk=G.p[0];return}if(G.p.length>4){marks5();return}
- for(const s of [0,1]){const [a,b]=teamP(s),[c,d]=teamP(1-s);const c1=dist(a,c)+dist(b,d),c2=dist(a,d)+dist(b,c),cur=a.mk===c?1:a.mk===d?2:0;
+ for(const s of [0,1]){const [a,b]=teamP(s),[c,d]=teamP(1-s);const sz=(p,q)=>dist(p,q)+Math.abs(p.hFt-q.hFt)*5,c1=sz(a,c)+sz(b,d),c2=sz(a,d)+sz(b,c),cur=a.mk===c?1:a.mk===d?2:0;
   const k=force||!cur?(c1<=c2?1:2):cur===1?(c2<c1-5?2:1):(c1<c2-5?1:2);a.mk=k===1?c:d;b.mk=k===1?d:c}}
 function marks5(){for(const s of [0,1]){const A=teamP(s),B=teamP(1-s),n=A.length,co=A.map(a=>B.map(b=>dist(a,b)+Math.abs(a.hFt-b.hFt)*5-(a.mk===b?6:0)));let best=1e9,bp=null;const go=(i,us,c,p)=>{if(c>=best)return;if(i===n){best=c;bp=p.slice();return}for(let j=0;j<n;j++)if(!(us>>j&1)){p[i]=j;go(i+1,us|1<<j,c+co[i][j],p)}};go(0,0,0,[]);if(bp)A.forEach((a,i)=>a.mk=B[bp[i]])}}
 // nearest opponent
@@ -126,7 +126,7 @@ const isThree=(x,y)=>{[x,y]=hc(x,y);return half3(x,y)};
 const half3=(x,y)=>y<14?Math.abs(x-25)>=22:Math.hypot(x-25,y-5.25)>=23.75;
 
 // every balance knob that matters, tuned with simulated games so no build or side of the ball dominates
-const BAL={reach:7,first:.0085,body:.56,def:1.03,wait:1.75,sag:.1,earn:.29,heavy:.42,open:.1,green:.75,jump:.4,pin:.26,blkWait:.6,shake:.2,steal:.075,sel:.115,ankle:.012,ankleUp:1.1,ankleCD:14,stam:2,glue:2.5,rebR:.2};
+const BAL={reach:6,first:.0085,body:.56,def:1.03,wait:1.75,sag:.1,earn:.29,heavy:.42,open:.13,green:.75,jump:.4,pin:.26,blkWait:.6,shake:.2,steal:.075,sel:.115,ankle:.012,ankleUp:1.21,front:.3,react:.25,ankleCD:14,stam:2,glue:2.5,rebR:.2};
 // how open the ball is to a defender's reach: ball on the defender's side, mid-dribble = exposed
 function exposure(d,h){const B=G.ball;if(B.owner!==h)return 0;const bx=B.x-h.x,by=B.y-h.y,tx=d.x-h.x,ty=d.y-h.y,tl=Math.hypot(tx,ty)||1,bl=Math.hypot(bx,by)||1;
  const side=(bx*tx+by*ty)/(tl*bl),ph=Math.abs(Math.sin(h.dribble)),mid=1-Math.min(1,Math.abs(ph-.45)/.55);return clamp(.5+side*.38+(mid-.5)*.34,0,1)}
@@ -157,34 +157,38 @@ function readNet(p){const I=p.inp,N=p.netp.inp;if(!N){I.mx=I.my=0;I.sp=I.sh=I.mv
  if(p.state==='shoot'&&!I.sh&&N.rs===c.sh&&Math.abs(N.rel-p.meter)<.9)p.netRel=clamp(N.rel,0,1.15);else p.netRel=null}
 
 /* How defense works on a jump shot:
-   - wide open (contest under 10%): full green band, and a good miss-timed shot can still drop
-   - contested: the band drops by a third at once, keeps shrinking with the contest, and only a green goes in
+   - wide open (contest under 13%): full green band, and a good miss-timed shot can still drop
+   - contested: the band is cut in half at once, keeps shrinking with the contest, and only a green goes in
    - heavy (42% and up), or a defender glued to you the whole way: no band. The shot cannot go in, whatever your rating
    Space counts when you rise. A late closeout can shrink the band but never erase a look you earned, and how much
    it shrinks depends on the defender's perimeter defense */
-const lockF=c=>c>=BAL.heavy?0:c<=BAL.open?1:.68-(c-BAL.open)/(BAL.heavy-BAL.open)*.54;
+const lockF=c=>c>=BAL.heavy?0:c<=BAL.open?1:.5-(c-BAL.open)/(BAL.heavy-BAL.open)*.38;
 function shotWindow(p){const a=p.a,d=hoopD(p)||.01,three=isThree(p.x,p.y),attr=three?a.three:a.mid,hx=(HX-p.x)/d,hy=(HY-p.y)/d;
  let cont=0,bq=null,bdd=0,bf=0,glue=false;
  for(const q of G.p){if(q.side===p.side)continue;const dd=dist(p,q)||.01,front=hx*(q.x-p.x)/dd+hy*(q.y-p.y)/dd,frontF=clamp((front+.3)/1.3,0,1);
   const near=clamp((BAL.reach-dd)/(BAL.reach-2),0,1)*(.25+.75*frontF);let c=near*BAL.body;if(q.z>.35&&dd<6)c+=BAL.jump*clamp((6-dd)/3,0,1)*(.4+.6*frontF);if(q.lag>0)c*=.6;c*=.9+q.a.perD*.0012+(q.badges.clamps?.02:0);if(q.state==='stumble'||q.parked)c=0;else if(dd<BAL.glue&&frontF>.7&&!(q.lag>0))glue=true;
   if(!bq||c>cont||(c===cont&&dd<bdd)){cont=Math.max(c,cont);bq=q;bdd=dd;bf=frontF}}
- if(p.stepT>0)cont*=.62;cont*=BAL.def;if(p.state!=='shoot'){p.tight=glue;p.c0=cont;p.cg=bq&&bq.lag>.02?.35:1}else if(p.c0!==undefined){cont=Math.min(cont,p.c0+(bq?(BAL.sag+(bq.a.perD-50)*.0011+(bq.z>.35?.07:0))*(bq.ai?.85+bq.ai.diff*.2:1)*p.cg:0));if(p.c0<BAL.earn)cont=Math.min(cont,BAL.heavy-.02);}// glued to you when you went up, and still there
- const locked=cont>=BAL.heavy||glue&&p.tight&&p.stepT<=0;if(p.badges.deadeye)cont*=.88;cont=clamp(cont,0,1);
+ if(p.stepT>0)cont*=.62;cont*=BAL.def;if(p.state!=='shoot'){p.tight=glue;p.c0=cont;p.cg=bq&&bq.lag>.02?.35:1}else if(p.c0!==undefined){cont=Math.min(cont,p.c0+(bq?(BAL.sag+(bq.a.perD-50)*.0011+(bq.z>.35?.07:0))*(bq.ai?.85+bq.ai.diff*.2:1)*p.cg:0));if(p.c0<BAL.earn)cont=Math.min(cont,BAL.heavy-.02);
+  // somebody standing in your face when you let go is a contest, however open you were when you went up
+  if(bq&&bq.state!=='stumble'&&!bq.parked)cont=Math.max(cont,BAL.front*clamp(.2+bq.a.speed*.0093,.62,1.02)*clamp((4.2-bdd)/1.4,0,1)*clamp((bf-.2)/.35,0,1)*(1-clamp((p.hFt-bq.hFt)*.45,0,.45))*(bq.lag>.02?.5:1)*(p.stepT>0?.8:1))}// glued to you when you went up, and still there
+ const locked=cont>=BAL.heavy||glue&&p.tight&&p.stepT<=0;const lc=cont;if(p.badges.deadeye)cont*=.88;cont=clamp(cont,0,1);
  const op=locked?0:lockF(cont);// 1 = wide open, 0 = locked up
- let w=(.006+attr*.00072)*BAL.green*op;if(p.state!=='shoot')p.rush=G.time-(p.spinT||-9)<.75;if(p.rush)w*=.5;// straight out of a spin you're off balanceif(!three&&p.badges.midmaestro)w*=1.15;if(p.st<25)w*=.8;if(p.onFire)w*=1.18;
+ let w=(.006+attr*.00072)*BAL.green*op;if(p.state!=='shoot')p.rush=G.time-(p.spinT||-9)<.75;if(p.rush)w*=.5;// straight out of a spin you're off balance
+ if(!three&&p.badges.midmaestro)w*=1.15;if(p.st<25)w*=.8;if(p.onFire)w*=1.18;
  const maxR=p.badges.limitless?31:27.5;if(d>maxR)w*=Math.max(.05,1-(d-maxR)/5);if(three)w*=.87;if(G.easy)w*=G.easy;
- return{w,op,cont,attr,three,d,maxR,dd:bdd,frontF:bf,q:bq}}
+ return{w,op,cont,lc,attr,three,d,maxR,dd:bdd,frontF:bf,q:bq}}
 
 const BCOL={deadeye:'#ffd23f',limitless:'#ffd23f',midmaestro:'#ffd23f',acrobat:'#ff7a1a',posterizer:'#ff7a1a',ankle:'#4cc9ff',blur:'#4cc9ff',clamps:'#3ee07a',pickpocket:'#3ee07a',guardian:'#c06bff',glass:'#c06bff'};
 function badge(p,id,cd){if(!p.badges[id]||G.solo||(G.net!=='client'&&(p.bcd[id]||0)>0))return;p.bcd[id]=cd||1.4;emit('bd',p.idx,id);if(S.bchip===false)return;const b=BADGES.find(x=>x[0]===id);
  for(let i=p.bchips.length-1;i>=0;i--)if(p.bchips[i].id===id)p.bchips.splice(i,1);
- p.bchips.unshift({id,name:b[1],t:0,life:1.7,rise:10,col:BCOL[id]});if(p.bchips.length>3)p.bchips.length=3;tone(1180,.07,'triangle',.03)}
-function pop(txt,x,y,col,size,life,scr){G.pops.push({txt,x,y,c:col||'#fff',s:size||26,t:0,life:life||1.1,scr:!!scr})}
-const popHoop=(t,c,s,l)=>{emit('ph',t,c,s,l);pop(t,PX(HX),PY(HX,HY,RIM+3),c,s,l)};
+ p.bchips.unshift({id,name:b[1],t:0,life:1.7,rise:10,col:BCOL[id]});p.bchips.length=1;tone(1180,.07,'triangle',.03)}
+function pop(txt,x,y,col,size,life,scr){if(scr)G.pops=G.pops.filter(o=>!o.scr);G.pops.push({txt,x,y,c:col||'#fff',s:size||26,t:0,life:life||1.1,scr:!!scr,pr:scr?99:size||26,dy:0})}
+const popHoop=(t,c,s,l)=>{emit('ph',t,c,s,l);pop(t,PX(HX),PY(HX,HY,RIM+3),c,s,l);G.pops[G.pops.length-1].pr=20};
 const popScr=(t,c)=>{emit('pc',t,c);pop(t,W/2,H*.3,c,34,1.3,true)};
 const burstHoop=(...a)=>{emit('bh',...a);burst(PX(HX),PY(HX,HY,RIM),...a)};
 const winFX=()=>{emit('wf');burst(W/2,H*.4,60,['#ffd23f','#ff7a1a','#fff','#4cc9ff'],420,300,5,1.6)};
-function popAt(p,txt,col,size){emit('pa',p.idx,txt,col,size);pop(txt,PX(p.x),PY(p.x,p.y,p.z+p.hFt+2.2),col,size)}
+// each player gets one callout at a time. A bigger one takes over, a smaller one waits its turn and is dropped
+function popAt(p,txt,col,size){emit('pa',p.idx,txt,col,size);const o=G.pops.find(o=>o.pi===p.idx);if(o&&o.pr>(size||26)&&o.t<.9)return;G.pops=G.pops.filter(x=>x!==o);pop(txt,PX(p.x),PY(p.x,p.y,p.z+p.hFt+2.2),col,size);G.pops[G.pops.length-1].pi=p.idx}
 function feedback(p,txt,col){emit('fb',p.idx,txt,col);if(S.fbk===false&&/ · /.test(txt))return;if(p.idx===G.me&&!(G.mode==='gym'&&p.ai)||G.mode==='local')G.fb={txt,c:col,t:1.2,side:p.side}}
 function burst(x,y,n,cols,spd,grav,size,life){if(S.fx==='off')return;if(S.fx==='less')n=Math.ceil(n*.4);if(lowQ())n=Math.min(n,8);for(let i=0;i<n&&G.parts.length<400;i++){const a=Math.random()*Math.PI*2,v=rnd(.3,1)*spd;G.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-spd*.3,g:grav,c:pick(cols),s:rnd(.6,1.2)*size,t:0,life:life*rnd(.7,1.2)})}}
 
@@ -197,7 +201,7 @@ function startShot(p){
  shotWindow(p);const d=hoopD(p),toH=[(HX-p.x)/d,(HY-p.y)/d],sp=Math.hypot(p.vx,p.vy),dot=sp>.1?(p.vx*toH[0]+p.vy*toH[1])/sp:0;
  if(d<4.6||(d<takeoff(p)&&dot>.55&&sp>9)){startFinish(p,d);return}
  p.state='shoot';p.meter=0;p.t=0;p.shot={pts:isThree(p.x,p.y)?3:2,d};p.vx*=.25;p.vy*=.25;
- if(p.shot.pts===3){badge(p,'deadeye');if(d>27.5)badge(p,'limitless')}else badge(p,'midmaestro');
+ if(p.shot.pts===3)badge(p,d>27.5&&p.badges.limitless?'limitless':'deadeye');else badge(p,'midmaestro');
  if(p.ai){if(p.ai.fakeNext){p.ai.rel=.07;p.ai.fakeNext=false}else p.ai.rel=.78+gauss()*(.085*(1-p.ai.diff)+.036)}}
 function pumpFake(p){const q=other(p);p.state='fake';p.t=.22;p.meter=0;feedback(p,'PUMP FAKE','#ffffff');
  if(q.ai&&!p.parked&&q.ai.cp&&q.ai.cj&&q.state==='run'&&q.z===0&&dist(p,q)<5.5&&Math.random()<.8-q.ai.diff*.45){q.state='jump';q.vz=10.5+q.a.block*.03;q.ai.cj=false}
@@ -248,7 +252,7 @@ function releaseShot(p){
  // a green always goes in. Anything else is a rimshot: better timing and a more open look help, a locked up one almost never falls
  if(green){lab='EXCELLENT';col='#3ee07a'}else{const qq=clamp(1-(ae-sw.w)/.22,0,1),base=sw.three?.1+sw.attr*.0024:.18+sw.attr*.0034;let pr=sw.cont<BAL.open?base*(.25+.75*qq):0;if(sw.d>sw.maxR)pr*=.35;if(fouled)pr*=.75;if(p.onFire)pr*=1.1;make=Math.random()<pr;
   lab=sw.op<=0?'NO WINDOW':err<0?(ae>.12?'VERY EARLY':'SLIGHTLY EARLY'):(ae>.12?'VERY LATE':'SLIGHTLY LATE');col=sw.op<=0||ae>.12?'#ff4d4d':'#ffd23f'}
- const ctxt=sw.op<=0?'Heavily Contested':sw.cont>.26?'Contested':sw.cont>=BAL.open?'Lightly Contested':'Wide Open';
+ const ctxt=sw.op<=0?'Heavily Contested':sw.lc>.24?'Contested':sw.cont>=BAL.open?'Lightly Contested':'Wide Open';
  feedback(p,lab+' · '+ctxt,col);
  if(green){p.stats.greens++;greenFX(p)}
  if(sw.cont>.3)badge(q,'clamps');
@@ -313,7 +317,7 @@ function stealAttempt(p){const B=G.ball,q=B.owner;p.stealCD=.7;p.reachT=.25;
    q.noGrab=.7;q.lag=.5;G.deflect=p;G.defFrom=q;popAt(p,'TIPPED!','#4cc9ff',28)}}
  else{const fc=foulsOn()?(behind?.24:.05)+(1-ex)*.05:0;if(Math.random()<fc){callFoul(p,q,'reach');deadBall(q.side,q)}else{p.lag=.5;if(p.human)feedback(p,ex<.4?'REACH: BALL PROTECTED':'REACH','#ff4d4d')}}}
 const FOULTXT={shoot:'SHOOTING FOUL',reach:'REACH-IN FOUL',block:'BLOCKING FOUL'};
-function callFoul(d,o,type){d.fouls++;d.stats.fouls++;G.teamF[d.side]++;sfx('whistle');popScr(FOULTXT[type]||'FOUL','#ffd23f');popAt(d,'FOUL #'+d.fouls,'#ffd23f',22);say('foul',o.name,d.name)}
+function callFoul(d,o,type){d.fouls++;d.stats.fouls++;G.teamF[d.side]++;sfx('whistle');popScr(FOULTXT[type]||'FOUL','#ffd23f');say('foul',o.name,d.name)}
 // non-shooting foul: offense keeps it, but from the 5th foul on the fouled player gets a bonus free throw
 function deadBall(nextSide,fouledPlayer){G.phase='score';G.t=1.1;G.nextOff=nextSide;G.ball.owner=fouledPlayer||G.ball.owner;
  if(fouledPlayer&&G.teamF[1-fouledPlayer.side]>=5)G.pendingFT={shooter:fouledPlayer,n:1,kind:'bonus'};maybeReplay()}
@@ -361,9 +365,9 @@ function dribbleMove(p){if(p.moveCD>0||p.st<6/BAL.stam||p.state!=='run')return;c
  else{vx=-hx*15;vy=-hy*15;dur=.26;p.stepT=.85}
  p.state='move';p.mvType=type;p.t=dur;p.mvx=vx;p.mvy=vy;
  const q=other(p),dq=dist(p,q);
- if(dq<5.5&&q.state==='run'&&q.z===0&&(q.shookCD||0)<=G.time&&Math.random()<clamp(BAL.shake+(p.a.handle-q.a.perD)*.0035,.05,.34)){q.shookCD=G.time+2.2;q.lag=Math.max(q.lag,.36);popAt(q,'SHOOK','#cfd3da',18)}
+ if(dq<5.5&&q.state==='run'&&q.z===0&&(q.shookCD||0)<=G.time&&Math.random()<clamp(BAL.shake+(p.a.handle-q.a.perD)*.0035,.05,.34)){q.shookCD=G.time+2.2;q.lag=Math.max(q.lag,.46);popAt(q,'SHOOK','#cfd3da',18);badge(p,'ankle',4)}
  if(q.ai&&dq<7)q.ai.bite=clamp(.1+(p.a.handle-q.a.perD)*.003+(type==='spin'?.05:type==='step'?.04:0),.05,.5)*(1.3-q.ai.diff)+(Math.random()<clamp(.16+(p.a.handle-q.a.perD)*.004+(1-q.ai.diff)*.22-(q.ai.read||0),.05,.45)&&dq<7?(q.lag=Math.max(q.lag,.4),rnd(.1,.24)):0);
- if(dq<6&&q.state==='run'&&q.z===0){badge(p,'ankle',2.5);// ankle breakers are a highlight, not a strategy: you only fall when you're caught leaning the wrong way, and never twice in a row
+ if(dq<6&&q.state==='run'&&q.z===0){// ankle breakers are a highlight, not a strategy: you only fall when you're caught leaning the wrong way, and never twice in a row
   const ml=Math.hypot(vx,vy)||1,qs=Math.hypot(q.vx,q.vy),qd=qs>.1?(q.vx*vx+q.vy*vy)/(qs*ml):0,wrong=qs>5&&qd<-.25;
   let ch=BAL.ankle+clamp(p.a.handle-q.a.perD,-40,60)*.0005+(p.badges.ankle?.008:0);ch*=wrong?2.4:.35;if((q.ankCD||0)>G.time||p.combo>2)ch=0;ch=clamp(ch*BAL.ankleUp,0,.11*BAL.ankleUp);
   if(Math.random()<ch){q.state='stumble';q.t=.85;q.ankCD=G.time+BAL.ankleCD;say('ankles',p.name,q.name);highlight('ankles');q.vx=q.vy=0;p.stats.ank++;shk(.4);sfx('ankle');popAt(q,pick(['ANKLES!','TIMBER!','COOKED!','BROKE HIM!']),'#ffd23f',40);if(p.human)feedback(p,'ANKLE BREAKER','#ffd23f')}}}
@@ -424,11 +428,13 @@ function aiDef(p,q,ai,I,D,dt){
  {const n=q.stats.tpm-(ai.n3||0),k=q.stats.paint-(ai.np||0);if(n||k){ai.n3=q.stats.tpm;ai.np=q.stats.paint;ai.up=clamp((ai.up||0)+n*.4-k*.25,-.4,1.3);ai.read=clamp((ai.read||0)+n*.05-k*.02,0,.2)}}
  if(ai.passive){const hd=hoopD(q)||.01;steer(I,p,q.x+(HX-q.x)/hd*4,q.y+(HY-q.y)/hd*4,1);I.sp=false;return}
  if(ai.bite>0){ai.bite-=dt;steer(I,p,ai.gx,ai.gy,1);I.sp=false;return}
- if(ai.rt<=0){ai.rt=Math.max(.12,.44-D*.27)+rnd(0,.1);const hd=hoopD(q)||.01;let gd=5.4-D*1.75-(ai.up||0);if(hd>28)gd+=(hd-28)*.6;if(q.state==='shoot'||q.state==='finish')gd=1.8;
+ // a person needs a beat to see the shot go up, so the space you made is still there when you rise
+ if(q.state==='shoot'){if(!ai.cl){ai.cl=true;ai.cw=BAL.react-D*.12+rnd(0,.08)}}else{ai.cl=false;ai.cw=0}
+ if(ai.cw>0)ai.cw-=dt;else if(ai.rt<=0){ai.rt=Math.max(.12,.44-D*.27)+rnd(0,.1);const hd=hoopD(q)||.01;let gd=5.4-D*1.75-(ai.up||0);if(hd>28)gd+=(hd-28)*.6;if(q.state==='shoot'||q.state==='finish')gd=1.8;
   // leaving for open space: he runs to where you are going, and once you have burned him from there he gets there sooner
   const out=-(q.vx*(HX-q.x)+q.vy*(HY-q.y))/hd,flee=q.spd>15&&(q.state!=='move'||q.mvType==='spin'),ld=flee&&out>3&&hd>9?.13+D*.17+(ai.read||0)*.9:0;if(ld)gd=Math.max(2.2,gd-1);
   ai.gx=q.x+(HX-q.x)/hd*gd+q.vx*ld;ai.gy=q.y+(HY-q.y)/hd*gd+q.vy*ld}
- const dg=steer(I,p,ai.gx,ai.gy,1);I.sp=dg>(q.spd>15&&(q.state!=='move'||q.mvType==='spin')?1.8:4);
+ const dg=steer(I,p,ai.gx,ai.gy,1);I.sp=dg>(q.spd>15&&(q.state!=='move'||q.mvType==='spin')?1.8:4)&&!(ai.cw>0);
  const busy=q.state==='shoot'||q.state==='finish';
  if(busy&&!ai.cp){ai.cp=true;const dq=dist(p,q);ai.cd=.12+rnd(.03,.2)*(1.3-D)+(q.state==='finish'?.04:0);ai.cj=dq<(q.state==='finish'?6:5.2)&&Math.random()<.1+D*.5}
  if(ai.cp&&ai.cj&&busy){ai.cd-=dt;if(ai.cd<=0&&p.state==='run'){I.sh=true;ai.cj=false}}
@@ -494,7 +500,7 @@ function updPlayer(p,dt,live){const I=p.inp,B=G.ball,hasB=B.owner===p,q=other(p)
  else{if(I.shP&&p.z===0){p.state='jump';p.vz=10.5+p.a.block*.03+(p.a.reb*.01);p.st-=4/BAL.stam}else if(I.mvP&&p.stealCD<=0)stealAttempt(p)}}
 // pure movement step: the host runs it, and online players run it too to predict their own hooper
 function runMove(p,I,dt,hasB,q){let spd=12.5+p.a.speed*.075;const sprinting=I.sp&&p.st>2&&Math.hypot(I.mx,I.my)>.2;
- if(sprinting&&!p.wasSprint&&p.spd>8&&!p.ghostly)badge(p,'blur',6);p.wasSprint=sprinting;
+ if(sprinting&&!p.wasSprint&&p.spd>8&&!p.ghostly)badge(p,'blur',20);p.wasSprint=sprinting;
  if(sprinting){spd*=p.badges.blur?1.4:1.32;p.st-=(FULL?11:20)/BAL.stam*dt}else p.st=Math.min(100,p.st+13*dt);if(p.st<0)p.st=0;
  if(hasB){spd*=.87+p.a.handle*.0012;const dh=hoopD(p)||.01;if((I.mx*(HX-p.x)+I.my*(HY-p.y))/dh>.55)spd*=1+Math.max(0,(p.a.layup+p.a.dunk)/2-60)*BAL.first*(p.hFt>6.75?0:1)}if(p.st<20)spd*=.86;if(p.lag>0)spd*=.45;else if(p.rec>0)spd*=1-.45*Math.min(1,p.rec/.85);if(p.onFire)spd*=1.03;
  let tvx=I.mx*spd,tvy=I.my*spd;
@@ -570,8 +576,8 @@ function render(dt){dt=dt||0;cx.setTransform(1,0,0,1,0,0);
  for(const o of G.parts){const a=1-o.t/o.life;cx.globalAlpha=clamp(a,0,1);cx.fillStyle=o.c;if(o.sq)cx.fillRect(o.x,o.y,o.s*1.6,o.s);else{cx.beginPath();cx.arc(o.x,o.y,o.s,0,7);cx.fill()}}cx.globalAlpha=1;
  if(G.bolt&&S.flashes!==false){cx.strokeStyle='#e6f7ff';cx.lineWidth=3;cx.shadowColor='#7fd6ff';cx.shadowBlur=16;cx.beginPath();let x=G.bolt.x+rnd(-40,40),y=0;cx.moveTo(x,y);while(y<G.bolt.y){y+=rnd(20,45);x+=rnd(-25,25);cx.lineTo(x,Math.min(y,G.bolt.y))}cx.lineTo(G.bolt.x,G.bolt.y);cx.stroke();cx.shadowBlur=0}
  cx.textAlign='center';cx.textBaseline='middle';
- const drawPop=o=>{const k=o.t/o.life,s=o.s*(k<.15?.6+k/.15*.4:1);cx.globalAlpha=k>.7?1-(k-.7)/.3:1;cx.font=`${Math.round(s)}px Anton,Impact,sans-serif`;cx.lineWidth=5;cx.strokeStyle='rgba(0,0,0,.75)';const y=o.y-k*40;cx.strokeText(o.txt,o.x,y);cx.fillStyle=o.c;cx.fillText(o.txt,o.x,y);cx.globalAlpha=1};
- for(const o of G.pops)if(!o.scr)drawPop(o);
+ const drawPop=o=>{const k=o.t/o.life,s=o.s*(k<.15?.6+k/.15*.4:1);cx.globalAlpha=k>.7?1-(k-.7)/.3:1;cx.font=`${Math.round(s)}px Anton,Impact,sans-serif`;cx.lineWidth=5;cx.strokeStyle='rgba(0,0,0,.75)';const y=o.y-k*40+o.dy;cx.strokeText(o.txt,o.x,y);cx.fillStyle=o.c;cx.fillText(o.txt,o.x,y);cx.globalAlpha=1};
+ layPops();for(const o of G.pops)if(!o.scr)drawPop(o);
  cx.setTransform(DPR,0,0,DPR,0,0);
  for(const o of G.pops)if(o.scr)drawPop(o);
  {const ms=V?V.side:-1;
@@ -588,6 +594,12 @@ function drawReplayBadge(){const bh=H*.07;cx.fillStyle='rgba(0,0,0,.5)';cx.fillR
  cx.font="600 14px 'Barlow Condensed',sans-serif";cx.fillStyle='#cfd3da';cx.textAlign='center';cx.fillText('Press any key or tap to skip',W/2,H-bh/2)}
 // in 5v5 a yellow arrow marks who gets the ball if you pass right now
 function passMark(){const me=viewer();return G.p.length>4&&me&&me.human&&G.ball.owner===me&&G.phase==='live'&&S.ptg!==false?passTo(me,matesOf(me)):null}
+// two callouts on screen at most, and never on top of each other or of the big text
+function layPops(){if(!G.pops.length)return;const m=cx.getTransform(),k=m.a/DPR,on=[],box=[];if(G.phase==='check'&&!G.solo)box.push([W/2,H*.36,360,62]);if(G.phase==='ft')box.push([W/2,H*.2+12,360,80]);
+ for(const o of [...G.pops].sort((a,b)=>b.pr-a.pr||a.t-b.t)){if(on.length>1)continue;const z=o.scr?1:k,y0=o.y-o.t/o.life*40,w=o.txt.length*o.s*.5*z,h=o.s*1.25*z,X=o.scr?o.x:(m.a*o.x+m.e)/DPR,Y=y=>o.scr?y:(m.d*y+m.f)/DPR;
+  const hit=y=>box.find(b=>Math.abs(b[0]-X)<(b[2]+w)/2&&Math.abs(b[1]-y)<(b[3]+h)/2);let y=Y(y0+o.dy),b,n=0,dn=false;while((b=hit(y))&&n++<6){let ny=dn?b[1]+(b[3]+h)/2+3:b[1]-(b[3]+h)/2-3;if(!dn&&ny<h/2+78){dn=true;ny=b[1]+(b[3]+h)/2+3}y=ny}
+  o.dy+=(y-Y(y0+o.dy))/z;box.push([X,y,w,h]);on.push(o)}
+ if(on.length<G.pops.length)G.pops=G.pops.filter(o=>on.includes(o))}
 function drawTags(){const c=cx,F="700 13px 'Barlow Condensed',sans-serif";c.font=F;c.textAlign='center';c.textBaseline='middle';
  const five=G.p.length>4,ptg=passMark(),T=G.p.filter(p=>!p.parked&&p.tag&&(S.tags!=='me'||p.idx===G.me)&&(!five||sc>11||p.idx===G.me||p===G.ball.owner||p===ptg)&&!(G.mode==='gym'&&p.idx===0)).map(p=>{const tg=p.idx===G.me&&G.mode!=='local'?'YOU':p.tag.slice(0,14);return{p,tg,x:PX(p.x),y:PY(p.x,p.y,p.z+p.hFt+.55)-14,w:c.measureText(tg).width+16}});
  for(let it=0;it<3;it++)for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){const a=T[i],b=T[j],need=(a.w+b.w)/2+6,dx=b.x-a.x;if(Math.abs(a.y-b.y)<24&&Math.abs(dx)<need){const s=(need-Math.abs(dx))/2,g=dx>=0?1:-1;a.x-=s*g;b.x+=s*g}}
@@ -596,7 +608,7 @@ function drawTags(){const c=cx,F="700 13px 'Barlow Condensed',sans-serif";c.font
   if(p===ptg){const y=t.y-14-Math.sin(performance.now()/160)*2;c.fillStyle='#ffd23f';c.beginPath();c.moveTo(t.x,y+5);c.lineTo(t.x-7,y-5);c.lineTo(t.x+7,y-5);c.fill()}
   // stamina sits under the name tag
   if(S.stam!==false&&(!five||me)){c.fillStyle='rgba(0,0,0,.7)';c.fillRect(x0+4,y0+20,t.w-8,4);c.fillStyle=p.st<25?'#ff4d4d':'#3ee07a';c.fillRect(x0+4,y0+20,(t.w-8)*clamp(p.st/100,0,1),4)}
-  let yy=t.y-24;for(const ch of p.bchips){const k=ch.t/ch.life,al=k<.12?k/.12:k>.75?1-(k-.75)/.25:1;c.globalAlpha=clamp(al,0,1);
+  let yy=t.y-24;if(p.state!=='shoot'&&!G.pops.some(o=>o.pi===p.idx))for(const ch of p.bchips){const k=ch.t/ch.life,al=k<.12?k/.12:k>.75?1-(k-.75)/.25:1;c.globalAlpha=clamp(al,0,1);
    c.font="700 14px 'Barlow Condensed',sans-serif";const w=c.measureText(ch.name).width+34,bx=t.x-w/2,by=yy-ch.rise*k-10;
    c.fillStyle='rgba(20,15,4,.92)';c.beginPath();c.roundRect(bx,by,w,22,11);c.fill();c.strokeStyle=ch.col;c.lineWidth=1.5;c.stroke();
    hexIcon(c,bx+13,by+11,7,ch.col);c.fillStyle=ch.col;c.textAlign='left';c.fillText(ch.name,bx+25,by+12);c.textAlign='center';yy-=26}
@@ -648,7 +660,7 @@ function drawMeter(p){const sw=G.phase==='ft'?{w:ftWindow(p),cont:0}:shotWindow(
  c.fillStyle=S.cb?'#4cc9ff':'#3ee07a';const g0=f(.78+sw.w),g1=f(.78-sw.w);if(sw.w>0)c.fillRect(X-2,g0,w+4,Math.max(2,g1-g0));
  const mv=clamp(p.meter,0,1.15);const col=sw.w>0&&Math.abs(p.meter-.78)<=sw.w?(S.cb?'#4cc9ff':'#3ee07a'):p.meter<.78?'#ffd23f':'#ff4d4d';c.fillStyle=col;c.fillRect(X+3,f(mv),w-6,top+h-f(mv));
  c.fillStyle='#fff';c.fillRect(X-4,f(mv)-1.5,w+8,3);
- if(G.phase!=='ft'){const lb=sw.op<=0?'NO WINDOW':sw.cont>.26?'CONTESTED':sw.cont>=BAL.open?'LIGHT':'WIDE OPEN';c.font="700 12px 'Barlow Condensed',sans-serif";c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.8)';c.strokeText(lb,X+w/2,top+h+14);c.fillStyle=sw.cont>.26?'#ff6b6b':sw.cont>=BAL.open?'#ffd23f':'#3ee07a';c.fillText(lb,X+w/2,top+h+14)}}
+ if(G.phase!=='ft'){const lb=sw.op<=0?'NO WINDOW':sw.lc>.24?'CONTESTED':sw.cont>=BAL.open?'LIGHT':'WIDE OPEN';c.font="700 12px 'Barlow Condensed',sans-serif";c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.8)';c.strokeText(lb,X+w/2,top+h+14);c.fillStyle=sw.lc>.24?'#ff6b6b':sw.cont>=BAL.open?'#ffd23f':'#3ee07a';c.fillText(lb,X+w/2,top+h+14)}}
 
 // lobby friends standing on your court
 function drawExtra(x){const X=PX(x.x),Y=PY(x.x,x.y,0);drawPlayer(cx,X,Y,sc,{hFt:x.hFt,cos:x.cos,skin:x.skin,num:x.num,z:0,fx:x.fx,anim:x.anim,spd:x.spd,state:'run',arms:x.ready?'up':'idle',ring:x.ring});
