@@ -2,7 +2,7 @@
 /* Hardwood Kings: keeps an online match in sync.
    The host runs the real simulation and sends 30 snapshots a second. Everyone else plays them back ~70 ms
    in the past, except their own hooper and shot meter, which are predicted so controls feel instant. */
-const ST=['run','shoot','land','jump','finish','move','fake','stumble'],MVT=['cross','spin','step','tween','btb','sham','hesi','inout','snatch'],BST=['held','air','net','loose','pass'],PH=['check','live','score','ft','over','done'];
+const ST=['run','shoot','land','jump','finish','move','fake','stumble'],MVT=['cross','spin','step'],BST=['held','air','net','loose','pass'],PH=['check','live','score','ft','over','done'];
 const r2=v=>Math.round(v*100)/100;
 /* Snapshots travel as small binary frames (about 70 bytes per player) instead of text */
 const PF=26,WRAP=Math.PI*32,HZ=40;
@@ -65,9 +65,4 @@ const NG={acc:0,
   this.sendT+=dt;if(this.sendT<1/65&&!I.shP&&!I.shR&&!mvP&&!psP)return;this.sendT=0;const R=G.room;if(R&&R.link)R.link.bin(this.packIn(I))},
  packIn(I){const b=new ArrayBuffer(19),d=new DataView(b);d.setUint32(0,this.seq);d.setInt16(4,i16(I.mx,1000));d.setInt16(6,i16(I.my,1000));d.setUint8(8,(I.sp?1:0)|(I.sh&&!this.sup?2:0));d.setUint16(9,this.cs&65535);d.setUint16(11,this.cm&65535);d.setUint16(13,this.cp&65535);d.setInt16(15,i16(this.rel,1000));d.setUint16(17,this.rs&65535);return b}
 };
-function holdBall(p,B){if(p.state==='shoot'||p.state==='fake'){B.x=p.x+.1;B.y=p.y;B.z=p.z+p.hFt+.9}else if(p.state==='finish'){B.x=p.x+(HX-p.x)*.15;B.y=p.y-.3;B.z=p.z+p.hFt*.95+.6}else if(p.state==='move'){const f=p.fx<0?-1:1,k=1-clamp(p.t/(MOVES[p.mvType]||MOVES.cross)[1],0,1),v=Math.abs(1-2*k);let x=f*(1.7*k-.85),y=.45,z=.45+v*1.8;
-  switch(p.mvType){case'btb':y=-.5;z=.8+v*1.3;break;case'tween':y=.15;z=.45+v*1.5;break;case'sham':x=k<.42?f*(-.85-1.7*k/.42):f*(-2.55+3.4*(k-.42)/.58);y=.8;z=.45+Math.abs(Math.cos(k*Math.PI*1.2))*.9;break;
-   case'spin':x=f*.8*Math.cos(k*6.28);y=.3*Math.cos(k*6.28)-.1;z=1.7;break;case'hesi':x=f*.95;y=.35;z=k<.55?2.1+Math.sin(k/.55*3.14)*.9:.45+Math.abs(1-(k-.55)/.22)*1.6;break;
-   case'inout':x=f*(.95-1.25*Math.sin(k*3.14));break;case'step':x=f*.85;y=.35;break;case'snatch':x=f*(2.1-1.25*k);y=.35;z=.45+k*1.6}
-  B.x=p.x+x;B.y=p.y+y;B.z=z}
- else{B.x=p.x+(p.fx<0?-.85:.85);B.y=p.y+.35;B.z=.4+Math.abs(Math.sin(p.dribble))*2.3}}
+function holdBall(p,B){if(p.state==='shoot'||p.state==='fake'){B.x=p.x+.1;B.y=p.y;B.z=p.z+p.hFt+.9}else if(p.state==='finish'){B.x=p.x+(HX-p.x)*.15;B.y=p.y-.3;B.z=p.z+p.hFt*.95+.6}else{B.x=p.x+(p.fx<0?-.85:.85);B.y=p.y+.35;B.z=.4+Math.abs(Math.sin(p.dribble))*2.3}}

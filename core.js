@@ -255,7 +255,7 @@ function fresh(){return{v:3,coins:2500,xp:0,lvl:1,builds:[null,null,null],name:'
  tut:false,tips:{},pend:null,lastMode:{kind:'q',size:1},daily:'',dch:null,
  sfx:true,vol:.8,comm:'text',replays:true,cam2d:true,shake:true,cb:false,dz:.25,tsize:1,keys:{...DEFKEYS},q:'high',fps:false,
  volF:1,volC:1,volU:1,volV:1,spT:false,edge:true,vib:true,lefty:false,topa:.85,camz:1.12,res:'auto',cap30:false,fx:'full',trails:true,cflash:true,refl:true,introS:true,
- tags:'all',stam:true,bchip:true,fbk:true,mvn:true,ptg:true,mtS:1,mtP:'auto',coach:true,hints:true,hudS:1,flashes:true,calm:false,tcol:'std',ping:true,emo:true,chN:'all',chS:true,chD:false,chSeen:0}}
+ tags:'all',stam:true,bchip:true,fbk:true,ptg:true,mtS:1,mtP:'auto',coach:true,hints:true,hudS:1,flashes:true,calm:false,tcol:'std',ping:true,emo:true,chN:'all',chS:true,chD:false,chSeen:0}}
 let S;
 const BKEY=SKEY+'_backup';
 function load(){let raw=null;try{raw=localStorage.getItem(SKEY);S=JSON.parse(raw)}catch(e){S=null}
@@ -391,7 +391,7 @@ function drawPlayer(c,X,Y,ppf,P){
  const TT=performance.now()/1000;
  c.save();c.translate(X,by);if(P.shimmy)c.translate(Math.sin(TT*28)*ppf*.12,0);if(P.bow)c.rotate(.35*face);
  if(P.state==='stumble'){const k=clamp(P.t/1.1,0,1);c.rotate(-face*(1-Math.abs(k*2-1))*.9)}
- if(P.state==='move'){const m=P.mvType;if(m==='spin')c.scale(Math.cos(P.t*20),1);else{const k=Math.sin(Math.min(1,Math.max(0,P.t/.3))*Math.PI),f=P.fx<0?-1:1;if(m==='hesi')c.translate(0,-h*.05*k);else c.rotate(f*k*({cross:.16,btb:.12,sham:.24,inout:-.15,tween:.05,step:-.16,snatch:-.24}[m]||0))}}
+ if(P.state==='move'&&P.mvType==='spin'){c.scale(Math.cos(P.t*20),1)}
  const lw=ppf*.3,hipY=-h*.47,shY=-h*.79,run=Math.sin(P.anim||0)*clamp((P.spd||0)/9,0,1);
  const sh=cos.shoes;
  // legs
