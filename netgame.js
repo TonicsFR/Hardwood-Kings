@@ -16,7 +16,7 @@ const NG={acc:0,
   for(const [v,s] of [[PH.indexOf(G.phase)],[G.t,100],[G.off],[G.mustClear??-1],[G.clock,100],[G.score[0]],[G.score[1]],[G.intro,100],[G.winner??-1],[G.excite,100]])w(v,s);
   const F=G.ft;for(const v of F?[F.shooter.idx,F.i,F.n,F.ready?1:0]:[-1,0,0,0])w(v);w(G.wait?G.p.findIndex(p=>p.id===G.wait.pid):-1);w(G.wait?Math.ceil(G.wait.t):0);
   w(B.x,100);w(B.y,100);w(B.z,100);w(B.vx,100);w(B.vy,100);w(BST.indexOf(B.state));w(B.owner?B.owner.idx:-1);w(B.netT,100);w(B.sh?B.sh.shooter.idx:-1);
-  for(const p of G.p){const mv=p.state==='move',a=[p.x,p.y,p.z,mv?p.mvx:p.vx,mv?p.mvy:p.vy,ST.indexOf(p.state),p.t,p.meter,p.dribble%WRAP,p.fx,p.anim%WRAP,p.spd,p.onFire?1:0,p.st,p.lag,p.stepT,p.ghost,p.reachT,p.passT,p.callT,p.celebT||0,p.fouls,p.netp&&p.netp.inp?p.netp.inp.seq:0,Math.max(0,MVT.indexOf(p.mvType)),p.ai?1:0,p.stealCD];
+  for(const p of G.p){const mv=p.state==='move',a=[p.x,p.y,p.z,mv?p.mvx:p.vx,mv?p.mvy:p.vy,ST.indexOf(p.state),p.t,p.meter,p.dribble%WRAP,p.fx,p.anim%WRAP,p.spd,p.onFire?1:0,p.st,p.lag,p.stepT,p.ghost,p.reachT,p.passT,p.callT,p.celebT||0,p.fouls,p.netp&&p.netp.inp?p.netp.inp.seq:0,p.state==='finish'?p.dk||0:Math.max(0,MVT.indexOf(p.mvType)),p.ai?1:0,p.stealCD];
    for(let k=0;k<PF;k++)if(PS[k])w(a[k],PS[k]);else{d.setUint32(o,a[k]);o+=4}}
   return b},
  unpack(b){if(!(b instanceof ArrayBuffer)||b.byteLength<60)return null;const d=new DataView(b),n=d.getUint8(0);if(n!==2&&n!==4&&n!==10||b.byteLength!==5+50+n*(PF*2+2))return null;let o=5;const r=(s=1)=>{const v=d.getInt16(o)/s;o+=2;return v},k=d.getUint32(1)/1000,
@@ -43,7 +43,7 @@ const NG={acc:0,
   this.dly+=(clamp(1/HZ+this.jit*1.25+.008,.04,.17)-this.dly)*Math.min(1,dt*1.5);const T=now()-this.off-this.dly,N=this.sn;let i=N.length-1;while(i>0&&N[i].k>T)i--;const A=N[i],B2=N[i+1]||null,u=B2?clamp((T-A.k)/(B2.k-A.k||1),0,1):0,ex=B2?0:clamp(T-A.k,0,.1);
   const lp=(a,b,k)=>b&&Math.abs(b[k]-a[k])<6?a[k]+(b[k]-a[k])*u:a[k];
   for(const p of G.p){const mine=p===me,a=mine?L.p[p.idx]:A.p[p.idx],b=mine||!B2?null:B2.p[p.idx];p.z=lp(a,b,2);p.vx=a[3];p.vy=a[4];if(!mine){p.x=lp(a,b,0)+(a[5]===0?a[3]*ex:0);p.y=lp(a,b,1)+(a[5]===0?a[4]*ex:0);p.anim=b&&b[10]>a[10]?a[10]+(b[10]-a[10])*u:a[10];p.spd=a[11];p.st=a[13]}
-   p.state=ST[a[5]]||'run';p.t=a[6];p.meter=lp(a,b,7);p.dribble=b&&b[8]>=a[8]?a[8]+(b[8]-a[8])*u:a[8];p.fx=a[9]<0?-1:1;p.onFire=!!a[12];p.lag=a[14];p.stepT=a[15];p.ghost=a[16];p.reachT=a[17];p.passT=a[18];p.callT=a[19];p.celebT=a[20];p.fouls=a[21];p.mvType=MVT[a[23]];p.sub=!!a[24]&&p.human;p.stealCD=a[25];
+   p.state=ST[a[5]]||'run';p.t=a[6];p.meter=lp(a,b,7);p.dribble=b&&b[8]>=a[8]?a[8]+(b[8]-a[8])*u:a[8];p.fx=a[9]<0?-1:1;p.onFire=!!a[12];p.lag=a[14];p.stepT=a[15];p.ghost=a[16];p.reachT=a[17];p.passT=a[18];p.callT=a[19];p.celebT=a[20];p.fouls=a[21];p.state==='finish'?p.dk=DUNKS[a[23]]?a[23]:0:p.mvType=MVT[a[23]]||'cross';p.sub=!!a[24]&&p.human;p.stealCD=a[25];
    const ce=p.cos.celeb;p.celebPose=ce&&ce.pose;p.celebFx=ce&&ce.fx}
   if(me){const tg=this.target(L,me);if(this.lastSeen!==L){if(this.lastSeen){const o=this.target(this.lastSeen,me);this.err[0]+=o[0]-tg[0];this.err[1]+=o[1]-tg[1];if(Math.hypot(...this.err)>5)this.err=[0,0]}this.lastSeen=L;const ack=L.p[me.idx][22];while(this.hist.length&&this.hist[0].s<=ack-12)this.hist.shift()}
    const f=Math.exp(-dt*11);this.err[0]*=f;this.err[1]*=f;me.x=tg[0]+this.err[0];me.y=tg[1]+this.err[1];me.spd=tg[2];me.st=tg[3];me.anim+=dt*me.spd*.9;
@@ -65,4 +65,14 @@ const NG={acc:0,
   this.sendT+=dt;if(this.sendT<1/65&&!I.shP&&!I.shR&&!mvP&&!psP)return;this.sendT=0;const R=G.room;if(R&&R.link)R.link.bin(this.packIn(I))},
  packIn(I){const b=new ArrayBuffer(19),d=new DataView(b);d.setUint32(0,this.seq);d.setInt16(4,i16(I.mx,1000));d.setInt16(6,i16(I.my,1000));d.setUint8(8,(I.sp?1:0)|(I.sh&&!this.sup?2:0));d.setUint16(9,this.cs&65535);d.setUint16(11,this.cm&65535);d.setUint16(13,this.cp&65535);d.setInt16(15,i16(this.rel,1000));d.setUint16(17,this.rs&65535);return b}
 };
-function holdBall(p,B){if(p.state==='shoot'||p.state==='fake'){B.x=p.x+.1;B.y=p.y;B.z=p.z+p.hFt+.9}else if(p.state==='finish'){B.x=p.x+(HX-p.x)*.15;B.y=p.y-.3;B.z=p.z+p.hFt*.95+.6}else{B.x=p.x+(p.fx<0?-.85:.85);B.y=p.y+.35;B.z=.4+Math.abs(Math.sin(p.dribble))*2.3}}
+// 0 at take-off, 1 when the ball goes through
+const dunkQ=p=>clamp(p.t/((DUNKS[p.dk]||DUNKS[1])[2]*.62),0,1);
+function holdBall(p,B){if(p.state==='shoot'||p.state==='fake'){B.x=p.x+.1;B.y=p.y;B.z=p.z+p.hFt+.9}else if(p.state==='finish'){B.x=p.x+(HX-p.x)*.15;B.y=p.y-.3;B.z=p.z+p.hFt*.95+.6;
+  if(p.dk>1){const q=dunkQ(p),f=p.fx<0?-1:1,s=Math.sin(q*Math.PI),top=p.hFt*.95+.9,sh=p.hFt*.78;let x=0,z=top;switch(p.dk){
+   case 2:x=f*(.75-.2*q);z=top+.5*q;break;                                         // one hand, arm cocked high
+   case 3:x=-f*1.15*s+f*.35*q;z=top+.4-1.5*s;break;                                // tomahawk: down behind the head, then over the top
+   case 4:x=-f*.5*q;z=top+.5*s;break;                                              // reverse: over the back of the head
+   case 5:{const a=q*Math.PI*2;x=-f*Math.sin(a)*2.5;z=sh+Math.cos(a)*(top-sh+.5);break} // windmill: one full circle of the arm
+   case 6:z=top+.5;break;                                                          // 360: both hands high while the body turns
+   case 7:x=q<.5?f*(1.5-3.4*q):f*(-.2-2.2*Math.sin((q-.5)*2*Math.PI)*.75);z=q<.5?sh-(sh-p.hFt*.3)*Math.sin(q*Math.PI):p.hFt*.3+(top+.4-p.hFt*.3)*(1-Math.cos((q-.5)*2*Math.PI))/2} // under the leg, out the back, up and in
+   B.x=p.x+x;B.y=p.y+(p.dk===4?-.35:.2);B.z=p.z+z}}else{B.x=p.x+(p.fx<0?-.85:.85);B.y=p.y+.35;B.z=.4+Math.abs(Math.sin(p.dribble))*2.3}}

@@ -392,13 +392,16 @@ function drawPlayer(c,X,Y,ppf,P){
  c.save();c.translate(X,by);if(P.shimmy)c.translate(Math.sin(TT*28)*ppf*.12,0);if(P.bow)c.rotate(.35*face);
  if(P.state==='stumble'){const k=clamp(P.t/1.1,0,1);c.rotate(-face*(1-Math.abs(k*2-1))*.9)}
  if(P.state==='move'&&P.mvType==='spin'){c.scale(Math.cos(P.t*20),1)}
+ const DK=P.dk||0,dq=P.dq||0;if(DK===6&&dq<1){const q=Math.cos(dq*Math.PI*2);c.scale(Math.abs(q)<.14?.14:q,1)}if(DK===4){const q=Math.cos(Math.min(1,dq*1.5)*Math.PI);c.scale(Math.abs(q)<.14?.14:q,1)}
  const lw=ppf*.3,hipY=-h*.47,shY=-h*.79,run=Math.sin(P.anim||0)*clamp((P.spd||0)/9,0,1);
  const sh=cos.shoes;
  // legs
- c.lineCap='round';c.strokeStyle='rgba(20,8,0,.5)';c.lineWidth=lw*1.32;{const q=P.arms==='def'?h*.06:0,k0=run*.35*ppf,k1=-run*.15*h*.1;c.beginPath();c.moveTo(-.2*ppf,hipY+q);c.lineTo(-.24*ppf+k0,k1-ppf*.1);c.moveTo(.2*ppf,hipY+q);c.lineTo(.24*ppf-k0,-k1-ppf*.1);c.stroke()}c.strokeStyle=P.skin;c.lineWidth=lw;
+ c.lineCap='round';c.strokeStyle=P.skin;c.lineWidth=lw;
  const lf=[-.24*ppf+run*.35*ppf,-run*.15*h*.1],rf=[.24*ppf-run*.35*ppf,run*.15*h*.1];
+ if(DK){const u=Math.sin(Math.min(1,dq*1.1)*Math.PI*.5),f=face;// legs tuck on the way up, and open wide for the between the legs
+  if(DK===7){const w=Math.sin(Math.min(1,dq)*Math.PI);lf[0]-=f*w*ppf*.55;lf[1]-=h*.05*w;rf[0]+=f*w*ppf*1.05;rf[1]-=h*.3*w}else{rf[0]+=f*u*ppf*.35;rf[1]-=h*.13*u;lf[0]-=f*u*ppf*.25;lf[1]-=h*.04*u}}
  const crouch=(P.arms==='def'?h*.06:0);
- c.beginPath();c.moveTo(-.2*ppf,hipY+crouch);c.lineTo(lf[0],lf[1]-ppf*.1);c.moveTo(.2*ppf,hipY+crouch);c.lineTo(rf[0],rf[1]-ppf*.1);c.stroke();
+ c.beginPath();c.moveTo(-.2*ppf,hipY+crouch);c.lineTo(lf[0],lf[1]-ppf*.1);c.moveTo(.2*ppf,hipY+crouch);c.lineTo(rf[0],rf[1]-ppf*.1);c.strokeStyle='rgba(20,8,0,.5)';c.lineWidth=lw*1.32;c.stroke();c.strokeStyle=P.skin;c.lineWidth=lw;c.stroke();
  {const LG=cos.legs||{};if(LG.k){const seg=(a,b,t0,t1,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(a[0]+(b[0]-a[0])*t0,a[1]+(b[1]-a[1])*t0);c.lineTo(a[0]+(b[0]-a[0])*t1,a[1]+(b[1]-a[1])*t1);c.stroke()};
   const legsP=[[[-.2*ppf,hipY+crouch],[lf[0],lf[1]-ppf*.1]],[[.2*ppf,hipY+crouch],[rf[0],rf[1]-ppf*.1]]];
   legsP.forEach(([a,b],i)=>{const on=LG.both||i===1;if(LG.k==='sleeve'&&on)seg(a,b,.48,.92,LG.c,lw*1.06);if(LG.k==='tights')seg(a,b,.12,.9,LG.c,lw*1.06);if(LG.k==='knee'&&on)seg(a,b,.44,.6,LG.c,lw*1.25);if(LG.k==='socks')seg(a,b,.68,.93,LG.c,lw*1.05)})}}
@@ -437,6 +440,7 @@ function drawPlayer(c,X,Y,ppf,P){
  if(arms==='shoot'){lh=[-ppf*.15,shY-h*.3];rh=[ppf*.1,shY-h*.36]}
  else if(arms==='up'){lh=[-ppf*.45,shY-h*.36];rh=[ppf*.45,shY-h*.36]}
  else if(arms==='def'){lh=[-ppf*1.05,shY+h*.02];rh=[ppf*1.05,shY+h*.02]}
+ else if(arms==='dunk1'){lh=[-ppf*1.0,shY+h*.1];rh=[ppf*1.0,shY+h*.1]}
  else if(arms==='reach'){lh=[-ppf*.6,shY+h*.3];rh=[face*ppf*1.3,shY+h*.14]}
  else{lh=[-ppf*.6,shY+h*.33-run*h*.04];rh=[ppf*.6,shY+h*.33+run*h*.04]}
  if(P.hand){if(face>0)rh=[P.hand[0]-X,P.hand[1]-by];else lh=[P.hand[0]-X,P.hand[1]-by]}
