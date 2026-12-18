@@ -68,7 +68,7 @@ function passXP(n){S.pass.xp=Math.min(PTIERS*PCOST,S.pass.xp+Math.round(n))}
 function progMatch(st,won,g,xp){ensureProg();const C=S.car,out=[],r=g.mode==='r',two=g.size===2,other=g.score[1-viewer().side];
  const add={w:won?1:0,rw:won&&r?1:0,w2:won&&two?1:0,pts:st.pts,tpm:st.tpm,greens:st.greens,dunks:st.dunks,ank:st.ank,stl:st.stl,blk:st.blk,reb:st.reb,ast:st.ast,fr:g.mode==='p'?1:0},had=mileReady().length;
  for(const k in add)C[k]+=add[k];C.cs=won?C.cs+1:0;C.bs=Math.max(C.bs,C.cs);const d=new Date().toDateString();if(C.day!==d){C.day=d;C.days++}
- passXP(xp);const W={...add,g:1,g2:two?1:0,hold:won&&other<12?1:0};for(const q of S.wk.list){if(q.done)continue;q.prog=Math.min(q.goal,q.prog+(W[q.id]||0));if(q.prog>=q.goal){q.done=true;passXP(q.xp);out.push(`Weekly done: ${q.txt} +${q.xp} pass XP`)}}
+ passXP(xp*(window.ADM?ADM.mult('p'):1));const W={...add,g:1,g2:two?1:0,hold:won&&other<12?1:0};for(const q of S.wk.list){if(q.done)continue;q.prog=Math.min(q.goal,q.prog+(W[q.id]||0));if(q.prog>=q.goal){q.done=true;passXP(q.xp);out.push(`Weekly done: ${q.txt} +${q.xp} pass XP`)}}
  const n=mileReady().length-had;if(n>0)out.push(`${n} career ${n>1?'milestones':'milestone'} ready to claim`);return out}
 const mileStage=k=>S.car.got[k]||0;
 const mileReady=()=>MILE.filter(m=>mileStage(m[0])<5&&S.car[m[0]]>=m[3][mileStage(m[0])]);

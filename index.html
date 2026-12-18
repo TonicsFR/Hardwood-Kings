@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hardwood Kings</title>
-<meta name="description" content="Online 1v1 and 2v2 half-court basketball. Time your greens, break ankles, play friends with a lobby code.">
+<meta name="description" content="Online 1v1, 2v2 and full-court 5v5 basketball. Time your greens, break ankles, play friends with a lobby code.">
 <meta name="theme-color" content="#0a0c10">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23ff7a1a'/%3E%3Cpath d='M2 16h28M16 2v28M6 6c6 6 6 14 0 20M26 6c-6 6-6 14 0 20' fill='none' stroke='%23280f00' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8"></head><body>
+<link rel="stylesheet" href="style.css?v=10"></head><body>
 <canvas id="cv"></canvas>
 
 <!-- IN-GAME HUD -->
@@ -32,14 +32,14 @@
 <section id="home">
  <div class="mw">
   <div class="mp on" data-page="main">
-   <h1 class="brand">HARDWOOD <span>KINGS</span></h1><p class="tag">1v1 and 2v2 half-court basketball. Build your hooper, time your greens, break some ankles.</p>
+   <h1 class="brand">HARDWOOD <span>KINGS</span></h1><p class="tag">1v1, 2v2 and full-court 5v5. Build your hooper, time your greens, break some ankles.</p>
    <div class="tiles">
     <button class="tile hot" data-go="ranked"><b>Ranked</b><i>Climb from Rookie to Legend.</i><span class="trk" id="tRk"></span></button>
     <button class="tile wide pass" data-go="pass"><span class="dot" id="dPass"></span><b>Season Pass</b><i id="tPassN"></i><span class="trk"><span id="tPass"></span></span></button>
-    <button class="tile" data-go="quick"><b>Quickplay</b><i>1v1 or 2v2, no rating at stake.</i></button>
+    <button class="tile" data-go="quick"><b>Quickplay</b><i>1v1, 2v2 or 5v5, no rating at stake.</i></button>
     <button class="tile" data-go="friends"><b>Friends</b><i>Create or join a lobby.</i></button>
     <button class="tile" data-go="leader"><b>Leaderboard</b><i>The best players in the world.</i></button>
-    <button class="tile" data-go="chat"><b>Global Chat</b><i>Talk to everyone playing.</i></button>
+    <button class="tile" data-go="chat"><span class="dot" id="dChat"></span><b>Global Chat</b><i>Talk to everyone playing.</i></button>
     <button class="tile" data-dr="story"><span class="k" id="nStory"></span><b>The Climb</b><i>Story mode. Take down the King.</i></button>
     <button class="tile" data-dr="player"><b>MyBuilder</b><i>Build your hooper from scratch.</i></button>
     <button class="tile" data-dr="locker"><b>Locker Room</b><i>Jerseys, kicks, hair, courts.</i></button>
@@ -62,9 +62,9 @@
    <div class="chx"><div id="chL"></div><div id="chM"></div><div id="chG" class="card"><h3>Before you chat</h3><p>Everyone in the world can read this. Never post your real name, school, address, phone number or passwords. Tap a player's name to mute them.</p><button class="btn pri" id="chOk">Got it</button></div>
    <form id="chF"><input id="chI" type="text" maxlength="160" autocomplete="off" placeholder="Say something to everyone" aria-label="Message"><button class="btn pri" id="chB">Send</button></form><div class="err" id="chE" role="alert"></div></div></div>
   <div class="mp" data-page="quick"><div class="ph"><button class="btn" data-go="main">Back</button><h2>Quickplay</h2></div>
-   <div class="two"><button class="tile hot xl" data-q="q1"><b>1v1</b><i id="qr1"></i></button><button class="tile hot xl" data-q="q2"><b>2v2</b><i id="qr2"></i></button></div><p class="mut">First to 21. Win or lose, your rating stays put. To play 2v2 with a friend, make a lobby and search as a team.</p></div>
+   <div class="two"><button class="tile hot xl" data-q="q1"><b>1v1</b><i id="qr1"></i></button><button class="tile hot xl" data-q="q2"><b>2v2</b><i id="qr2"></i></button><button class="tile hot xl" data-q="q5"><b>5v5</b><i>Full court</i><i id="qr5"></i></button></div><p class="mut">First to 21. Win or lose, your rating stays put. Score and you keep the ball. To play 2v2 or 5v5 with friends, make a lobby and search as a team.</p></div>
   <div class="mp" data-page="friends"><div class="ph"><button class="btn" data-go="main">Back</button><h2>Play with Friends</h2></div>
-   <div class="two"><div class="card"><h3>Create a lobby</h3><p class="mut">You get a code to share. You pick 1v1 or 2v2 and who is on each team.</p><button class="btn pri big" id="mkLobby">Create lobby</button></div>
+   <div class="two"><div class="card"><h3>Create a lobby</h3><p class="mut">You get a code to share. You pick 1v1, 2v2 or 5v5 and who is on each team. Up to 10 players.</p><button class="btn pri big" id="mkLobby">Create lobby</button></div>
    <div class="card"><h3>Join a lobby</h3><p class="mut">Type the 5-character code from your friend.</p><form id="joinF"><input id="joinC" type="text" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Lobby code"><button class="btn pri" id="joinB">Join</button></form></div></div>
    <div class="err" id="joinE" role="alert"></div><div class="row"><button class="btn" id="couch">Two players, one keyboard</button></div></div>
  </div>
@@ -120,6 +120,6 @@
   <div class="row rb"><button class="btn pri big" id="rAgain"></button><button class="btn" id="rMenu">Home</button></div></div></div>
 <div class="ovl" id="welcome"><div class="card wl"><h2>Who are you on the court?</h2><label class="f" for="wName">Your name</label><input id="wName" type="text" maxlength="16" placeholder="Rookie" autocomplete="off"><div class="row"><button class="btn pri big" id="wGo">Step on the court</button><span class="note">First a short warm-up, then you build your own player.</span></div></div></div>
 <div class="ovl" id="dialog"><div class="card dlg"><div class="dw"><canvas id="dPic"></canvas><div><div class="who" id="dWho"></div><p id="dTxt"></p></div></div><div class="row between"><span class="note">Click or press Space</span><button class="btn pri" id="dNext">Next</button></div></div></div>
-<div id="wipe" aria-hidden="true"><i></i><i></i><i></i><b>HK</b></div><div id="toast" role="status"></div><div id="fps"></div>
-<script src="peerjs.min.js"></script><script src="core.js?v=8"></script><script src="engine.js?v=8"></script><script src="prog.js?v=8"></script><script src="net.js?v=8"></script><script src="netgame.js?v=8"></script><script src="nostr.min.js"></script><script src="social.js?v=8"></script><script src="ui.js?v=8"></script>
+<div id="wipe" aria-hidden="true"><i></i><i></i><i></i><b>HK</b></div><div id="toast" role="status"></div><button id="ntf" type="button"></button><div id="fps"></div>
+<script src="peerjs.min.js"></script><script src="core.js?v=10"></script><script src="engine.js?v=10"></script><script src="prog.js?v=10"></script><script src="net.js?v=10"></script><script src="netgame.js?v=10"></script><script src="nostr.min.js"></script><script src="social.js?v=10"></script><script src="ui.js?v=10"></script><script src="admin.js?v=10"></script>
 </body></html>

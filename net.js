@@ -7,7 +7,7 @@
    - A lobby code or a matchmaking slot is a second, well-known peer id ("beacon") that answers
      "who is hosting here?" and hands back the host's main id.
    To use your own PeerServer, set NETCFG.peer to {host:'...',port:443,path:'/',secure:true}. */
-const NETCFG={prefix:'hwkings-v5-',ver:8,slots:5,grace:12,fill:10,peer:window.HK_PEER||{}};
+const NETCFG={prefix:'hwkings-v5-',ver:9,slots:5,grace:12,fill:10,peer:window.HK_PEER||{}};
 const CODECH='ABCDEFGHJKMNPQRSTUVWXYZ23456789',CODELEN=5;
 const rid=n=>{const a=crypto.getRandomValues(new Uint32Array(n));let s='';for(const v of a)s+=CODECH[v%CODECH.length];return s};
 const now=()=>performance.now()/1000,sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -53,7 +53,7 @@ const Net={main:null,_up:null,waits:{},hosted:{},room:null,match:null, // room =
   l.listen(d=>{if(d.t==='no'){bad(d.why);return}if(d.t!=='welcome')return;clearTimeout(to);l.onclose=null;const r=new Room({rid:roomId,client:true});r.hostId=host;r.attach(l);r.pub=cleanPub(d.pub);r.you=this.id;res(r)});
   l.send({t:'hello',v:NETCFG.ver,rid:roomId,tok,prof:myProfile()})})},
  /* ---- private lobbies ---- */
- async createLobby(){await this.up();let r=null;for(let i=0;i<6;i++){const code=rid(CODELEN);r=new Room({rid:'L'+rid(10),kind:'lobby',mode:'p',size:1,cap:4,code});
+ async createLobby(){await this.up();let r=null;for(let i=0;i<6;i++){const code=rid(CODELEN);r=new Room({rid:'L'+rid(10),kind:'lobby',mode:'p',size:1,cap:10,code});
    try{r.beacon=await openBeacon(NETCFG.prefix+'L-'+code,q=>q.v!==NETCFG.ver?{t:'no',why:'version'}:r.pub.state!=='lobby'?{t:'no',why:'playing'}:r.members.length>=r.cap?{t:'no',why:'full'}:{t:'go',host:this.id,rid:r.rid});break}
    catch(e){r.close();r=null;if(e.code!=='taken')throw e}}
   if(!r)throw new NetErr('offline');this.room=r;return r},
@@ -76,8 +76,8 @@ function cleanProf(p){p=p&&typeof p==='object'?p:{};const b=p.build&&typeof p.bu
  const eq={},pe=p.eq||{};for(const [c] of CATS){const id=String(pe[c]||'');if(has(CI,id)&&CI[id].cat===c)eq[c]=id}
  return{name,build,eq:{jersey:'j_red',...eq},r1:Math.round(num(p.r1,0,99999,0)),r2:Math.round(num(p.r2,0,99999,0)),lvl:Math.round(num(p.lvl,1,9999,1))}}
 function cleanPub(p){p=p&&typeof p==='object'?p:{};const pick1=(v,l)=>l.includes(v)?v:l[0];
- return{kind:pick1(p.kind,['lobby','match']),mode:pick1(p.mode,['p','q','r']),size:p.size===2?2:1,cap:num(p.cap,2,4,4),code:String(p.code||'').slice(0,8),host:String(p.host||''),state:pick1(p.state,['lobby','found','game']),count:num(p.count,0,9,0),court:has(CI,String(p.court))?String(p.court):'c_wood',
-  mm:p.mm&&typeof p.mm==='object'?{kind:p.mm.kind==='r'?'r':'q'}:null,m:(Array.isArray(p.m)?p.m:[]).slice(0,4).map(m=>({pid:String(m.pid),prof:cleanProf(m.prof),team:m.team===0||m.team===1?m.team:-1,ready:!!m.ready,ok:!!m.ok,ping:num(m.ping,0,9999,0)}))}}
+ return{kind:pick1(p.kind,['lobby','match']),mode:pick1(p.mode,['p','q','r']),size:p.size===5?5:p.size===2?2:1,cap:num(p.cap,2,10,4),code:String(p.code||'').slice(0,8),host:String(p.host||''),state:pick1(p.state,['lobby','found','game']),count:num(p.count,0,9,0),court:has(CI,String(p.court))?String(p.court):'c_wood',
+  mm:p.mm&&typeof p.mm==='object'?{kind:p.mm.kind==='r'?'r':'q',size:p.mm.size===5?5:2}:null,m:(Array.isArray(p.m)?p.m:[]).slice(0,10).map(m=>({pid:String(m.pid),prof:cleanProf(m.prof),team:m.team===0||m.team===1?m.team:-1,ready:!!m.ready,ok:!!m.ok,ping:num(m.ping,0,9999,0)}))}}
 
 /* A room is a lobby or a match. The host owns the truth, everyone else mirrors `pub`. */
 class Room{
@@ -108,7 +108,7 @@ class Room{
   if(this.pub.state==='game')FLOW.onQuit(this,m);FLOW.onLeft(this,m,why);this.sync()}
  /* leader controls */
  seat(m){const n=t=>this.members.filter(x=>x!==m&&x.team===t).length,s=this.pub.size;m.team=n(1)<s&&n(1)<=n(0)?1:n(0)<s?0:n(1)<s?1:-1}
- setSize(n){if(this.pub.size===n)return;this.pub.size=n;for(const t of [0,1]){const l=this.members.filter(m=>m.team===t);l.slice(n).forEach(m=>m.team=-1)}if(n===2)this.members.filter(m=>m.team<0).forEach(m=>this.seat(m));this.sync()}
+ setSize(n){if(this.pub.size===n)return;this.pub.size=n;for(const t of [0,1]){const l=this.members.filter(m=>m.team===t);l.slice(n).forEach(m=>m.team=-1)}if(n>1)this.members.filter(m=>m.team<0).forEach(m=>this.seat(m));this.sync()}
  setTeam(pid,t){const m=this.members.find(x=>x.pid===pid);if(!m||m.team===t)return;if(t>=0){const l=this.members.filter(x=>x.team===t);if(l.length>=this.pub.size)l[l.length-1].team=m.team}m.team=t;this.sync()}
  kick(pid){const m=this.members.find(x=>x.pid===pid);if(m&&pid!==this.you)this.remove(m,'kicked')}
  /* client side */
@@ -137,7 +137,7 @@ class Room{
    by the game, so a queue never leaves anyone standing around. */
 const MM={on:false,kind:'q',size:1,t0:0,gen:0,party:null,
  get need(){return this.size*2},get wait(){return this.on?now()-this.t0:0},
- rating(){return this.size===2?S.rk[2].rp:S.rk[1].rp},
+ rating(){return this.size>1?S.rk[2].rp:S.rk[1].rp},
  slot(i){return NETCFG.prefix+'M-'+this.kind+this.size+'-'+i},
  start(kind,size,party){this.stop();this.on=true;this.kind=kind;this.size=size;this.party=party||null;this.t0=now();if(party){party.pub.mm={kind,size};party.sync()}this.run(++this.gen)},
  done(){this.gen++;this.on=false;if(this.party){this.party.pub.mm=null;if(!this.party.closed)this.party.sync();this.party=null}},
@@ -158,15 +158,17 @@ const MM={on:false,kind:'q',size:1,t0:0,gen:0,party:null,
   if(!live()||a.t!=='go')return false;
   try{if(this.party)this.party.cast({t:'mmgo',host:a.host,rid:a.rid,tok});const r=await Net.enter(String(a.host),String(a.rid),tok);if(!live()){r.close();return false}if(mine)mine.close();Net.match=r;FLOW.onRoom(r);return true}catch(e){if(e.code==='offline')throw e;return false}},
  async open(i,live){const size=this.size,kind=this.kind,tok=this.tok=rid(10),r=new Room({rid:'M'+rid(12),kind:'match',mode:kind,size,cap:size*2,tok});r.pub.court=kind==='r'?'c_wood':r.pub.court;
-  try{r.beacon=await openBeacon(this.slot(i),q=>{const n=q.n===2?2:1;if(q.v!==NETCFG.ver)return{t:'no',why:'version'};if(r.closed||r.pub.state!=='lobby'||n>size||r.seatsTaken()+n>r.cap)return{t:'no',why:'full'};
+  try{r.beacon=await openBeacon(this.slot(i),q=>{const n=clamp(Math.round(+q.n)||1,1,5);if(q.v!==NETCFG.ver)return{t:'no',why:'version'};if(r.closed||r.pub.state!=='lobby'||n>size||r.seatsTaken()+n>r.cap)return{t:'no',why:'full'};
     if(kind==='r'&&Math.abs(num(q.r,0,99999,0)-this.rating())>200+90*Math.max(num(q.w,0,999,0),this.wait))return{t:'no',why:'rating'};r.reserve(String(q.tok).slice(0,12),n);return{t:'go',host:Net.id,rid:r.rid}})}
   catch(e){r.close();if(e.code==='taken')return null;throw e}
   if(!live()){r.close();return null}
-  Net.match=r;if(this.n()>1){r.resv[tok]={n:1,full:1,exp:now()+12,own:true};this.party.cast({t:'mmgo',host:Net.id,rid:r.rid,tok})}FLOW.onRoom(r);return r},
+  Net.match=r;if(this.n()>1){r.resv[tok]={n:this.n()-1,full:this.n()-1,exp:now()+12,own:true};this.party.cast({t:'mmgo',host:Net.id,rid:r.rid,tok})}FLOW.onRoom(r);return r},
  // a friend in my lobby follows the leader into the match room
  async follow(lobby,d){if(lobby!==Net.room)return;try{if(Net.match)Net.match.close();const r=await Net.enter(String(d.host),String(d.rid),String(d.tok));Net.match=r;FLOW.onRoom(r)}catch(e){}}
 };
 // keep parties together, then balance solo players by rating
 function makeTeams(r){const s=r.pub.size,g={},all=[...r.members,...r.fill];all.forEach((m,i)=>{const k=m.tok||'s'+i;(g[k]=g[k]||[]).push(m)});
  if(s===1){all.forEach((m,i)=>m.team=i%2);return}const rt=m=>m.prof.r2,gs=Object.values(g),duo=gs.filter(x=>x.length===2),solo=gs.filter(x=>x.length!==2).flat().sort((a,b)=>rt(b)-rt(a));
+ if(s>2){const t=[[],[]],gsz=Object.values(g).sort((a,b)=>b.length-a.length||rt(b[0])-rt(a[0])),sum=i=>t[i].reduce((a,m)=>a+rt(m),0),put=(m,i)=>{m.team=i;t[i].push(m)};
+  for(const x of gsz){const room=[0,1].filter(i=>s-t[i].length>=x.length);if(x.length>1&&room.length){const i=room.length<2?room[0]:t[0].length<=t[1].length?0:1;x.forEach(m=>put(m,i))}else for(const m of x){const r0=[0,1].filter(i=>t[i].length<s);put(m,r0.length<2?r0[0]:t[0].length!==t[1].length?(t[0].length<t[1].length?0:1):sum(0)<=sum(1)?0:1)}}return}
  if(duo.length){duo.forEach((d,i)=>d.forEach(m=>m.team=i%2));solo.forEach(m=>m.team=1)}else solo.forEach((m,i)=>m.team=i===0||i===3?0:1)}
