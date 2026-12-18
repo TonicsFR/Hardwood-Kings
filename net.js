@@ -7,7 +7,7 @@
    - A lobby code or a matchmaking slot is a second, well-known peer id ("beacon") that answers
      "who is hosting here?" and hands back the host's main id.
    To use your own PeerServer, set NETCFG.peer to {host:'...',port:443,path:'/',secure:true}. */
-const NETCFG={prefix:'hwkings-v5-',ver:16,slots:5,grace:12,fill:10,peer:window.HK_PEER||{}};
+const NETCFG={prefix:'hwkings-v5-',ver:18,slots:5,grace:12,fill:10,peer:window.HK_PEER||{}};
 const CODECH='ABCDEFGHJKMNPQRSTUVWXYZ23456789',CODELEN=5;
 const rid=n=>{const a=crypto.getRandomValues(new Uint32Array(n));let s='';for(const v of a)s+=CODECH[v%CODECH.length];return s};
 const now=()=>performance.now()/1000,sleep=ms=>new Promise(r=>setTimeout(r,ms));
