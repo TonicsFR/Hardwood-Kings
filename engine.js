@@ -88,7 +88,7 @@ const teamP=s=>G.p.filter(p=>p.side===s);
 const teamName=s=>{const t=teamP(s);return t.length>2?`Team ${t[0].name}`:t.map(p=>p.name).join(' & ')};
 const viewer=()=>G.p[G.me]||null;
 
-function setupCheck(side){const A=teamP(side),D=teamP(1-side),o=A[G.chk[side]++%A.length],d=(D.includes(o.mk)&&o.mk)||D[0];setOff(side);G.pT=0;(G.had=G.had||[0,0])[side]=1;G.mustClear=null;G.clock=G.clockMax;G.phase='check';G.t=G.solo?.15:1.1;G.deflect=null;G.ft=null;G.assist=null;G.lastO=o;
+function setupCheck(side){const A=teamP(side),D=teamP(1-side),o=A[G.chk[side]++%A.length],d=(D.includes(o.mk)&&o.mk)||D[0];setOff(side);G.pT=0;G.mustClear=null;G.clock=G.clockMax;G.phase='check';G.t=G.solo?.15:1.1;G.deflect=null;G.ft=null;G.assist=null;G.lastO=o;
  for(const p of G.p){p.state='run';p.z=0;p.vz=0;p.vx=p.vy=0;p.lag=0;p.rec=0;p.stepT=0;p.meter=0;p.t=0;p.callT=0;if(!p.parked)p.noGrab=0;if(p.ai){p.ai.sb=1+Math.round(p.ai.diff*2);p.ai.bite=0;p.ai.cp=false;p.ai.sCD=.8;p.ai.pt=1;p.ai.st=0}}
  if(!G.solo||!G.kept){o.x=25+rnd(-1,1);o.y=FULL?43:33.5}d.x=25;d.y=FULL?35:27;o.fx=1;G.kept=true;
  if(A.length>2){const SP=[[38,6.5],[43.5,21],[6.5,21],[4.5,6]],L=A.filter(p=>p!==o).sort((a,b)=>b.hFt-a.hFt),R=D.filter(p=>p!==d).sort((a,b)=>b.hFt-a.hFt),fl=Math.random()<.5;o.mk=d;d.mk=o;
@@ -98,7 +98,7 @@ function setupCheck(side){const A=teamP(side),D=teamP(1-side),o=A[G.chk[side]++%
  if(FULL)for(const p of G.p){[p.x,p.y]=spot(p.x,p.y);p.fx=p.side===side?HD:-HD;if(p.ai)[p.ai.sx,p.ai.sy]=spot(p.ai.sx,p.ai.sy)}
  G.ball.state='held';G.ball.owner=o;G.ball.sh=null;G.ball.pass=null;G.ball.trail.length=0}
 // possession decides which hoop is live. In full court team 1 attacks to the right, team 2 to the left
-function setOff(s){const ch=G.off!==s;G.off=s;if(FULL){HD=s===0?1:-1;HX=HD>0?FL-5.25:5.25;HY=25;if(ch)for(const p of G.p)if(p.ai){p.ai.st=0;p.ai.t=0;p.ai.rt=0}}}
+function setOff(s){const ch=G.off!==s;G.off=s;if(ch)G.mr=0;if(FULL){HD=s===0?1:-1;HX=HD>0?FL-5.25:5.25;HY=25;if(ch)for(const p of G.p)if(p.ai){p.ai.st=0;p.ai.t=0;p.ai.rt=0}}}
 const TEAMC=['#4cc9ff','#ff7a1a'];
 const foes=p=>G.p.filter(q=>q.side!==p.side);
 const matesOf=p=>G.p.length>2?G.p.filter(q=>q.side===p.side&&q!==p):[];
@@ -120,7 +120,7 @@ const hoopD=p=>Math.hypot(p.x-HX,p.y-HY);
 // full court, after a basket or a turnover: nobody resets. The nearest good handle takes it out under the hoop and everyone runs
 function inbound(side){const x0=HX,y0=HY;let o=null,bv=1e9;for(const p of teamP(side)){const v=Math.hypot(p.x-x0,p.y-y0)-p.a.handle*.2;if(v<bv){bv=v;o=p}}
  for(const p of G.p){p.state='run';p.z=0;p.vz=0;p.lag=0;p.rec=0;p.stepT=0;p.meter=0;p.t=0;p.callT=0;p.noGrab=0;if(p.ai){p.ai.sb=1+Math.round(p.ai.diff*2);p.ai.bite=0;p.ai.cp=false;p.ai.sCD=1.5;p.ai.pt=1}}
- o.x=clamp(x0+(x0>47?2.5:-2.5),2,92);o.y=y0+(o.y<y0?-5:5);setOff(side);G.pT=0;(G.had=G.had||[0,0])[side]=1;G.mustClear=null;G.clock=G.clockMax;G.phase='check';G.t=.35;G.deflect=null;G.ft=null;G.assist=null;G.lastO=o;G.lastShot=null;marks5();o.fx=HD;
+ o.x=clamp(x0+(x0>47?2.5:-2.5),2,92);o.y=y0+(o.y<y0?-5:5);setOff(side);G.pT=0;G.mustClear=null;G.clock=G.clockMax;G.phase='check';G.t=.35;G.deflect=null;G.ft=null;G.assist=null;G.lastO=o;G.lastShot=null;marks5();o.fx=HD;
  const B=G.ball;B.state='held';B.owner=o;B.sh=null;B.pass=null;B.trail.length=0}
 const isThree=(x,y)=>{[x,y]=hc(x,y);return half3(x,y)};
 const half3=(x,y)=>y<14?Math.abs(x-25)>=22:Math.hypot(x-25,y-5.25)>=23.75;
@@ -278,8 +278,10 @@ function launchShot(p,make,green,pts,finish,airball,fouled){const B=G.ball;B.own
  else{const ang=Math.atan2(sy-HY,sx-HX)+rnd(-1.4,1.4)+(Math.random()<.5?Math.PI:0)*.35,r=rnd(.78,1.05);tx=HX+Math.cos(ang)*r;ty=HY+Math.sin(ang)*r}
  B.sh={sx,sy,sz,tx,ty,tz,T:finish?.38:.62+d*.021,t:0,apex:finish?1.4:2.6+d*.16,make,green,pts,shooter:p,airball,finish,fouled};B.x=sx;B.y=sy;B.z=sz;G.lastShot=p.side;G.prRet=B.sh.T+1.2}
 // 21 wins, but only with a lead of 2. At 20-20 it goes on until somebody is 2 ahead
-const mercy=(a,b)=>a-b>=9&&G.had&&G.had[0]&&G.had[1];// 9 up ends it, but never before both sides have had the ball
-const wins=(a,b)=>a>=G.to&&a-b>=2||mercy(a,b);
+const wins=(a,b)=>a>=G.to&&a-b>=2;
+// mercy rule: score 9 points without the other side touching the ball, and it's their ball. The count starts over whenever possession changes
+const MERCY=9;
+function afterScore(side){if(FULL)return 1-side;if((G.mr||0)<MERCY)return side;popScr('MERCY RULE. BALL SWITCHES','#ffd23f');return 1-side}
 function deuce(){if(!G.deuce&&Math.min(...G.score)>=G.to-1){G.deuce=true;popScr('WIN BY 2','#ffd23f')}}
 function scored(p,pts,kind){const q0=other(p);
  if(G.solo){G.score[p.side]+=pts;p.stats.pts+=pts;if(kind!=='dunk'){p.stats.fgm++;if(pts===3)p.stats.tpm++}popHoop('+'+pts,pts===3?'#ffd23f':'#fff',38,1);sfx('cheer',.06);G.prRet=.9;if(G.onScore)G.onScore(p,pts,kind);return}
@@ -293,9 +295,9 @@ function scored(p,pts,kind){const q0=other(p);
  {const ce=p.cos.celeb;if(ce&&ce.pose&&(pts===3||kind==='dunk'||wins(ns,G.score[1-p.side])||(G.pendingFT&&G.pendingFT.kind==='and1'))){p.celebT=1.3;p.celebPose=ce.pose;p.celebFx=ce.fx;setTimeout(()=>{if(G&&!G.replay){popAt(p,ce.k.toUpperCase(),'#ffd23f',26);celebFX(p)}},250)}}
  G.score[p.side]+=pts;p.stats.pts+=pts;if(kind!=='dunk'){p.stats.fgm++;if(pts===3)p.stats.tpm++;if(kind==='finish')p.stats.paint+=pts}
  popHoop('+'+pts,pts===3?'#ffd23f':'#fff',42,1.2);sfx('cheer',pts===3?.16:.1);
- G.phase='score';G.t=FULL?.8:1.5;{const sw=!FULL&&G.run&&G.run.n%3===0;G.nextOff=FULL||sw?1-p.side:p.side;if(sw&&!wins(G.score[p.side],G.score[1-p.side]))popScr('3 STRAIGHT. BALL SWITCHES','#ffd23f')}maybeReplay();
- if(!wins(G.score[p.side],G.score[1-p.side]))deuce();else{G.pendingFT=null;G.phase='over';G.t=2.4;G.winner=p.side;if(G.score[p.side]<G.to)popScr('MERCY RULE','#ffd23f');sfx('cheer',.25);{const a=G.score[p.side],b=G.score[1-p.side];say('win',teamName(p.side),teamName(1-p.side),{s:a+'-'+b})}highlight('winner');maybeReplay();winFX()}}
-function giveBall(p){const B=G.ball;(G.had=G.had||[0,0])[p.side]=1;B.state='held';B.owner=p;B.sh=null;B.pass=null;G.lastO=p;B.trail.length=0;
+ G.phase='score';G.t=FULL?.8:1.5;G.mr=(G.mr||0)+pts;G.nextOff=wins(G.score[p.side],G.score[1-p.side])||G.pendingFT?p.side:afterScore(p.side);maybeReplay();
+ if(!wins(G.score[p.side],G.score[1-p.side]))deuce();else{G.pendingFT=null;G.phase='over';G.t=2.4;G.winner=p.side;sfx('cheer',.25);{const a=G.score[p.side],b=G.score[1-p.side];say('win',teamName(p.side),teamName(1-p.side),{s:a+'-'+b})}highlight('winner');maybeReplay();winFX()}}
+function giveBall(p){const B=G.ball;B.state='held';B.owner=p;B.sh=null;B.pass=null;G.lastO=p;B.trail.length=0;
  if(p.side!==G.off){setOff(p.side);G.pT=0;G.mustClear=FULL||G.solo&&!G.needClear?null:p.side;G.assist=null;G.clock=G.clockMax}}
 const foulsOn=()=>!G.solo;
 function stealAttempt(p){const B=G.ball,q=B.owner;p.stealCD=.7;p.reachT=.25;
@@ -332,11 +334,11 @@ function releaseFT(p){const w=ftWindow(p),err=p.meter-.78,ae=Math.abs(err);p.sta
  feedback(p,green?'EXCELLENT':err<0?(ae>.12?'VERY EARLY':'SLIGHTLY EARLY'):(ae>.12?'VERY LATE':'SLIGHTLY LATE'),green?'#3ee07a':ae>.12?'#ff4d4d':'#ffd23f');
  if(green)greenFX(p);launchShot(p,make,green,1,false,false,false);G.ball.sh.ft=true;G.ft.ready=false;G.ft.wait=1.5}
 function ftResult(s){const B=G.ball,p=s.shooter,f=G.ft;
- if(s.make){B.state='net';B.t=0;B.netT=1;sfx('swish');G.score[p.side]+=1;p.stats.pts+=1;p.stats.ftm++;popHoop('+1','#fff',36,1);sfx('cheer',.07)}
+ if(s.make){B.state='net';B.t=0;B.netT=1;sfx('swish');G.score[p.side]+=1;G.mr=(G.mr||0)+1;p.stats.pts+=1;p.stats.ftm++;popHoop('+1','#fff',36,1);sfx('cheer',.07)}
  else{B.state='loose';[B.vx,B.vy]=dirAt(rnd(-4,4),rnd(3,7));B.vz=rnd(4,7);B.z=RIM+.2;sfx('rim')}
  if(s.make)deuce();
- if(wins(G.score[p.side],G.score[1-p.side])){G.ft=null;G.phase='over';G.t=2.4;G.winner=p.side;if(G.score[p.side]<G.to)popScr('MERCY RULE','#ffd23f');sfx('cheer',.25);say('win',teamName(p.side),teamName(1-p.side),{s:G.score[p.side]+'-'+G.score[1-p.side]});winFX();return}
- f.i++;if(f.i>=f.n){const nx=FULL?(f.kind==='bonus'?p.side:1-p.side):f.kind==='and1'?G.nextOff:f.kind!=='shoot'||s.make?p.side:1-p.side;G.ft=null;G.phase='score';G.t=1;G.nextOff=nx}}
+ if(wins(G.score[p.side],G.score[1-p.side])){G.ft=null;G.phase='over';G.t=2.4;G.winner=p.side;sfx('cheer',.25);say('win',teamName(p.side),teamName(1-p.side),{s:G.score[p.side]+'-'+G.score[1-p.side]});winFX();return}
+ f.i++;if(f.i>=f.n){const keep=f.kind==='bonus'||!FULL&&(f.kind==='and1'||s.make),nx=!keep?1-p.side:FULL?p.side:afterScore(p.side);G.ft=null;G.phase='score';G.t=1;G.nextOff=nx}}
 /* ---------- PASSING (2v2) ---------- */
 function passBall(p){const m=p.fastTo&&G.p.includes(p.fastTo)?p.fastTo:mateOf(p),B=G.ball;p.fastTo=null;if(!m||B.owner!==p||m.state==='stumble')return;if(p.state==='move')p.state='run';
  p.fx=m.x<p.x?-1:1;p.passT=.28;p.noGrab=.3;B.owner=null;B.state='pass';B.sh=null;B.z=p.z+4.6;B.pass={from:p,to:m,t:0,tried:[]};G.lastShot=null;sfx('pass');G.assist={p,to:m,t:G.time}}
